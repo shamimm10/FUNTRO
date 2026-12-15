@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101323"><meta name="description" content="FUNTRO — quick, clever mini-games for a little break. Play Tap Trap, Reaction Rush, Emoji Decode and Quick Quiz.">
-<meta property="og:title" content="FUNTRO — Tiny Games, Big Fun"><meta property="og:description" content="Four quick games. One fun place."><meta property="og:type" content="website">
+<meta property="og:title" content="FUNTRO — Tiny Games, Big Fun"><meta property="og:description" content="Four quick games. One fun place."><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="FUNTRO — Tiny Games, Big Fun"><meta name="twitter:description" content="Four quick games. One fun place."><link rel="canonical" href="https://playfuntro.pages.dev/">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/styles.css">
 <title>FUNTRO — Tiny Games, Big Fun</title>
 </head>
 <body>
-<header class="top"><a class="brand" href="/"><span class="brand-mark">F</span> FUNTRO</a><button id="soundToggle" class="ghost" aria-pressed="false">Sound: Off</button></header>
+<header class="top"><a class="brand" href="/"><span class="brand-mark">F</span> FUNTRO</a></header>
 <main>
 <section class="hero"><p class="eyebrow">A LITTLE BREAK, A LOT OF FUN</p><h1>Ready, set, <span>play.</span></h1><p class="sub">Four quick games to challenge your reflexes, brain and emoji skills.</p>
 <div class="stats"><div><strong id="playedCount">0</strong><small>Games played</small></div><div><strong id="bestScore">—</strong><small>Best score</small></div><div><strong>4</strong><small>Mini games</small></div></div></section>
@@ -22,7 +22,7 @@
 </div><p id="emptyState" class="empty" hidden>No games match that search.</p></section>
 <section class="share"><div><p class="eyebrow">FUN IS BETTER TOGETHER</p><h2>Challenge a friend.</h2><p>Share FUNTRO and see who gets the highest score.</p></div><button id="shareBtn" class="primary">Share FUNTRO ↗</button></section>
 </main>
-<footer><span>© <span id="year"></span> FUNTRO</span><span>Small games. Good breaks.</span><a href="mailto:hello@funtro.app">Contact</a></footer>
+<footer><span>© <span id="year"></span> FUNTRO</span><span>Small games. Good breaks.</span></footer>
 <div id="modal" class="modal" hidden><div class="modal-backdrop" data-close></div><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="gameTitle"><button class="close" data-close aria-label="Close game">×</button><div id="gameContent"></div></section></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="/app.js" defer></script>
