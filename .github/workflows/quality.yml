@@ -18,4 +18,6 @@ jobs:
       - name: Validate manifest JSON
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
       - name: Check required app files
-        run: test -s index.html && test -s styles.css && test -s app.js && test -s sw.js && test -s icon.svg
+        run: test -s index.html && test -s styles.css && test -s app.js && test -s sw.js && test -s icon.svg && test -s _redirects
+      - name: Check shareable game routes
+        run: grep -q '/games/tap-trap' app.js && grep -q '/games/reaction-rush' app.js && grep -q '/games/emoji-decode' app.js && grep -q '/games/quick-quiz' app.js && grep -q '/games/\* /index.html 200' _redirects
