@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const modal=$('#modal'),content=$('#gameContent'),toast=$('#toast');let sound=false,plays=Number(localStorage.getItem('funtroPlays')||0),best=Number(localStorage.getItem('funtroBest')||0),timer=null;
+const modal=$('#modal'),content=$('#gameContent'),toast=$('#toast');let plays=Number(localStorage.getItem('funtroPlays')||0),best=Number(localStorage.getItem('funtroBest')||0),timer=null;
 const puzzles=[{q:'🌧️ + 🐱',a:['Raining cats and dogs','Cat nap','Stormy night','Wet pet'],c:0},{q:'🧊 + ☕',a:['Cold coffee','Ice breaker','Hot chocolate','Coffee time'],c:1},{q:'⭐ + 🐟',a:['Starfish','Space travel','Night ocean','Fish tank'],c:0},{q:'🌙 + 🚶',a:['Moonlight walk','Night shift','Sleepwalking','Space walk'],c:0},{q:'📚 + 🪱',a:['Book club','Bookworm','Library card','Story time'],c:1}];
 const questions=[{q:'Which planet is known as the Red Planet?',a:['Venus','Mars','Jupiter','Mercury'],c:1},{q:'How many sides does a hexagon have?',a:['5','6','7','8'],c:1},{q:'Which ocean is the largest?',a:['Atlantic','Indian','Pacific','Arctic'],c:2},{q:'What is the capital of Japan?',a:['Seoul','Tokyo','Kyoto','Osaka'],c:1},{q:'Which animal is the largest mammal?',a:['Elephant','Blue whale','Giraffe','Shark'],c:1}];
 function stats(){ $('#playedCount').textContent=plays;$('#bestScore').textContent=best||'—';$('#year').textContent=new Date().getFullYear();}
@@ -21,6 +21,6 @@ function questionGame(kind){let list=kind==='emoji'?puzzles:questions,i=0,score=
 function emojiGame(){questionGame('emoji')}function quizGame(){questionGame('quiz')}
 $('#search').addEventListener('input',filter);let category='all';$$('.filter').forEach(b=>b.onclick=()=>{$$('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');category=b.dataset.filter;filter();});function filter(){let q=$('#search').value.toLowerCase(),visible=0;$$('.game-card').forEach(c=>{let show=c.textContent.toLowerCase().includes(q)&&(category==='all'||c.dataset.tags.includes(category));c.hidden=!show;if(show)visible++;});$('#emptyState').hidden=visible!==0;}
 $('#shareBtn').onclick=async()=>{let data={title:'FUNTRO — Tiny Games, Big Fun',text:'Take a quick break and challenge yourself with FUNTRO!',url:location.href};try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(location.href);notify('Link copied — share it with a friend!');}}catch(e){if(e.name!=='AbortError')notify('Sharing is not available here.');}};
-$('#soundToggle').onclick=()=>{sound=!sound;$('#soundToggle').textContent='Sound: '+(sound?'On':'Off');$('#soundToggle').setAttribute('aria-pressed',String(sound));notify('Sound effects are not included yet.');};
+
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));stats();const initialRoute=routeId();if(initialRoute)open(initialRoute);
 })();
