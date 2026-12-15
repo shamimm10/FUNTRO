@@ -11,7 +11,7 @@ function close(){modal.hidden=true;document.body.style.overflow='';content.inner
 const routeMap={tap:'/games/tap-trap',reaction:'/games/reaction-rush',emoji:'/games/emoji-decode',quiz:'/games/quick-quiz'};
 function routeId(){return Object.keys(routeMap).find(k=>routeMap[k]===location.pathname)||null;}
 function navigateHome(){history.pushState({},'', '/');document.body.classList.remove('game-page');close();}
-document.addEventListener('click',e=>{const link=e.target.closest('[data-open]');if(link){e.preventDefault();history.pushState({},'',routeMap[link.dataset.open]);open(link.dataset.open);}if(e.target.closest('[data-back]'))navigateHome();});
+document.addEventListener('click',e=>{const link=e.target.closest('[data-open]');if(link){e.preventDefault();history.pushState({},'',routeMap[link.dataset.open]);open(link.dataset.open);}if(e.target.closest('[data-back]')){e.preventDefault();navigateHome();}});
 window.addEventListener('popstate',()=>{const id=routeId();if(id){document.body.classList.add('game-page');open(id);}else{document.body.classList.remove('game-page');close();}});
 $('[data-close]').forEach(b=>b.addEventListener('click',()=>document.body.classList.contains('game-page')?navigateHome():close()));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close()});
 function shell(title,desc,html){content.innerHTML='<a class="back-home" href="/" data-back>← All games</a><p class="eyebrow">FUNTRO GAME</p><h2 id="gameTitle">'+title+'</h2><p class="muted">'+desc+'</p><div class="game-stage">'+html+'</div>';}
