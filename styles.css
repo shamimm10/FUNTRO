@@ -302,3 +302,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 34px;display:flex;justify
 .aim-target[hidden]{display:none}
 .aim-start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(280px,80%)}
 .aim-start:active{transform:translate(-50%,-46%)}
+.level-line{font-weight:900;color:#ffd23d;font-size:1.15rem;margin:.4rem 0}
+.near-miss{font-weight:800;color:#ff9a3d;margin:.3rem 0}
+.retry-btn{float:right;border:1px solid #ffffff33;background:#ffffff14;color:#ffd23d;font-weight:800;font-size:.8rem;padding:.35rem .7rem;border-radius:999px;cursor:pointer}
+.retry-btn:active{transform:scale(.96)}

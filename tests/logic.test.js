@@ -120,6 +120,18 @@ t('score ceilings cover all games', () => {
 });
 /* Leaderboard API against a mock KV that enforces Cloudflare's real rule:
    expirationTtl must be at least 60 seconds (the 15s TTL crashed live). */
+
+t('viral levels, near-miss and combo', () => {
+  assert.strictEqual(L.levelFor('aim', 0), 1);
+  assert.strictEqual(L.levelFor('aim', 340), 6);
+  assert.strictEqual(L.levelFor('quiz', 5), 10);
+  assert.strictEqual(L.levelName(10), 'GOAT');
+  assert.ok(L.nearMiss(339, 340, null).includes('2 more'));
+  assert.ok(L.nearMiss(341, 340, 340).includes('beat the challenge'));
+  assert.strictEqual(L.comboBonus(5), 25);
+  assert.strictEqual(L.comboBonus(4), 0);
+});
+
 (async () => {
   const api = await import('../functions/api/leaderboard.js');
   const store = new Map();
