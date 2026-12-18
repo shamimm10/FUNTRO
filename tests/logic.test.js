@@ -118,4 +118,35 @@ t('leaderboard ranking keeps best per player', () => {
 t('score ceilings cover all games', () => {
   assert.deepStrictEqual(Object.keys(L.SCORE_MAX).sort(), L.GAME_IDS.slice().sort());
 });
-console.log('\n' + n + ' tests passed');
+/* Leaderboard API against a mock KV that enforces Cloudflare's real rule:
+   expirationTtl must be at least 60 seconds (the 15s TTL crashed live). */
+(async () => {
+  const api = await import('../functions/api/leaderboard.js');
+  const store = new Map();
+  const kv = {
+    get: async k => (store.has(k) ? store.get(k) : null),
+    put: async (k, v, o) => {
+      if (o && o.expirationTtl !== undefined && o.expirationTtl < 60)
+        throw new Error('KV expirationTtl must be at least 60');
+      store.set(k, v);
+    },
+  };
+  const post = (name, score, ip) => api.onRequestPost({
+    request: new Request('https://x/api/leaderboard', {
+      method: 'POST', headers: { 'cf-connecting-ip': ip || '1.2.3.4' },
+      body: JSON.stringify({ game: 'aim', name, score }),
+    }),
+    env: { LEADERBOARD: kv },
+  });
+  let r = await post('Shamim', 340);
+  assert.strictEqual(r.status, 200, 'first submit');
+  r = await post('Shamim', 350);
+  assert.strictEqual(r.status, 429, 'cooldown submit');
+  assert.ok((await r.json()).error.includes('অপেক্ষা'), 'cooldown message');
+  r = await post('Other', 100, '5.6.7.8');
+  assert.strictEqual(r.status, 200, 'other player submit');
+  const board = JSON.parse(store.get('lb:aim'));
+  assert.deepStrictEqual(board.map(e => e.name + ':' + e.score), ['Shamim:340', 'Other:100']);
+  n++; console.log('ok - leaderboard submit/cooldown (KV TTL rule)');
+  console.log('\n' + n + ' tests passed');
+})().catch(e => { console.error(e); process.exit(1); });
