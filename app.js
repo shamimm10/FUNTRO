@@ -195,14 +195,31 @@ if (typeof document !== 'undefined') {
     shell(GAMES[game].name, 'Challenge complete!',
       '<h3>' + headline + '</h3><p>' + detail + '</p>' +
       '<p class="muted">' + (r.isBest ? 'New personal best! 🎉' : 'Your best: ' + r.best) + '</p>' +
-      '<button class="primary" id="shareScore">Share challenge ↗</button> ' +
-      '<button class="play inline" id="again">Play again</button>');
+      '<div class="end-actions"><button class="primary" id="shareScore">Share challenge ↗</button>' +
+      '<button class="play inline" id="again">▶ Play again</button></div>');
     $('#shareScore').onclick = () => shareChallenge(game, score);
     $('#again').onclick = () => open(game);
   }
 
-  function shell(title, desc, html) {
-    content.innerHTML = '<a class="back-home" href="/" data-back>← All games</a><p class="eyebrow">FUNTRO GAME</p><h2 id="gameTitle">' + title + '</h2><p class="muted">' + desc + '</p><div class="game-stage">' + html + '</div>';
+  const GAME_TIPS = {
+    tap: ['🟢 Green means tap fast — every tap is +1', '🔴 Red is a trap — hands off or lose 2', '⏱ You have 15 seconds. Beat your best!'],
+    reaction: ['🟢 Wait for green, then tap instantly', '🚫 Tap too early and the round resets', '⚡ The faster you tap, the higher you score'],
+    emoji: ['🤔 Each emoji clue hides a phrase', '🎬 Think movies, sayings and everyday things', '🏆 5 puzzles — a perfect score is 5 / 5'],
+    quiz: ['🧠 5 quick questions, no timer pressure', '✅ Only one answer is correct', '🏆 Get all 5 right for a perfect score'],
+  };
+  function gameInfo(game) {
+    const best = store.get(game, 'best');
+    const plays = store.get(game, 'plays');
+    const bestHtml = best
+      ? '<strong>' + best + '</strong><small>Your best · ' + plays + (plays === 1 ? ' play' : ' plays') + '</small>'
+      : '<strong>—</strong><small>No score yet — set one!</small>';
+    return '<div class="game-info"><div class="info-best"><span class="info-ico">🏆</span><div>' + bestHtml + '</div></div>' +
+      '<div class="info-how"><p class="info-title">How to play</p><ul>' +
+      GAME_TIPS[game].map((t) => '<li>' + t + '</li>').join('') + '</ul></div></div>';
+  }
+  function shell(title, desc, html, game) {
+    content.innerHTML = '<a class="back-home" href="/" data-back>← All games</a><p class="eyebrow">FUNTRO GAME</p><h2 id="gameTitle">' + title + '</h2><p class="muted">' + desc + '</p><div class="game-stage">' + html + '</div>' +
+      (game ? gameInfo(game) : '');
   }
   function open(id) {
     clearTimers();
@@ -244,9 +261,9 @@ if (typeof document !== 'undefined') {
   function tapGame() {
     let score = 0, active = false, isTrap = false, endAt = 0;
     shell('Tap Trap', 'Tap the target while it is GREEN (+1). When it turns RED it is a trap — do not tap (−2). 15 seconds.',
-      '<p>Time: <b id="left">15</b>s · Score: <b id="score">0</b></p>' +
+      '<p class="scorebar"><span class="pill">⏱ <b id="left">15</b>s</span><span class="pill">⭐ Score <b id="score">0</b></span></p>' +
       '<button class="big-btn tap-target" id="target">Start game</button>' +
-      '<p class="muted" id="hint">Tap start when ready.</p>');
+      '<p class="muted" id="hint">Tap start when ready.</p>', 'tap');
     const btn = $('#target');
     function flip() {
       if (!active) return;
@@ -283,7 +300,7 @@ if (typeof document !== 'undefined') {
 
   function reactionGame() {
     shell('Reaction Rush', 'Wait until the screen turns green, then tap as fast as possible.',
-      '<p id="reactionMsg">Press start. Stay ready…</p><button class="big-btn" id="reactionBtn">Start</button>');
+      '<p id="reactionMsg">Press start. Stay ready…</p><button class="big-btn" id="reactionBtn">Start</button>', 'reaction');
     let state = 'idle', start = 0;
     const b = $('#reactionBtn');
     b.onclick = () => {
@@ -322,7 +339,7 @@ if (typeof document !== 'undefined') {
         'Score: ' + score,
         '<h3>' + q.q + '</h3><div class="answers">' +
         q.a.map((a, n) => '<button data-answer="' + n + '">' + a + '</button>').join('') +
-        '</div><p class="muted" id="feedback">Choose your answer.</p>');
+        '</div><p class="muted" id="feedback">Choose your answer.</p>', i === 0 ? kind : null);
       $$('[data-answer]').forEach((b) => b.onclick = () => {
         const correct = Number(b.dataset.answer) === q.c;
         if (correct) score++;

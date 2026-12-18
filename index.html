@@ -2,25 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101323"><meta name="description" content="FUNTRO — quick, clever mini-games for a little break. Play Tap Trap, Reaction Rush, Emoji Decode and Quick Quiz.">
+<meta name="theme-color" content="#0d0a1f"><meta name="description" content="FUNTRO — quick, clever mini-games for a little break. Play Tap Trap, Reaction Rush, Emoji Decode and Quick Quiz.">
 <meta property="og:title" content="FUNTRO — Tiny Games, Big Fun"><meta property="og:description" content="Four quick games. One fun place."><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="FUNTRO — Tiny Games, Big Fun"><meta name="twitter:description" content="Four quick games. One fun place."><link rel="canonical" href="https://playfuntro.pages.dev/">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/styles.css">
 <title>FUNTRO — Tiny Games, Big Fun</title>
 </head>
 <body>
-<header class="top"><a class="brand" href="/"><span class="brand-mark">F</span> FUNTRO</a></header>
+<header class="top"><a class="brand" href="/"><span class="brand-mark">🎮</span> FUN<em>TRO</em></a></header>
 <main>
-<section class="hero"><p class="eyebrow">A LITTLE BREAK, A LOT OF FUN</p><h1>Ready, set, <span>play.</span></h1><p class="sub">Four quick games to challenge your reflexes, brain and emoji skills.</p>
+<section class="hero"><div class="floaters" aria-hidden="true"><span>👆</span><span>⚡</span><span>🤔</span><span>🧠</span></div><p class="eyebrow">A LITTLE BREAK, A LOT OF FUN</p><h1>Ready, set,<br><span class="grad">PLAY!</span></h1><p class="sub">Four quick games to challenge your reflexes, brain and emoji skills.</p>
 <div class="stats"><div><strong id="playedCount">0</strong><small>Games played</small></div><div><strong id="bestScore">—</strong><small>Best score</small></div><div><strong>4</strong><small>Mini games</small></div></div></section>
 <section class="share" id="challengeBanner" hidden></section>
 <section class="share" id="dailyChallenge"></section>
 <section class="games"><div class="section-head"><div><p class="eyebrow">PICK YOUR CHALLENGE</p><h2>Game zone</h2></div><label class="search"><span>⌕</span><input id="search" type="search" placeholder="Find a game…" aria-label="Find a game"></label></div>
 <div class="filters" role="group" aria-label="Filter games"><button class="filter active" data-filter="all">All games</button><button class="filter" data-filter="reflex">Reflex</button><button class="filter" data-filter="brain">Brain</button><button class="filter" data-filter="quick">Quick play</button></div>
 <div class="grid" id="gameGrid">
-<article class="game-card" data-tags="reflex quick" data-game="tap"><div class="art art-pink">👆</div><div class="card-body"><span class="tag">REFLEX</span><h3>Tap Trap</h3><p>Tap the target. Avoid the traps. How sharp are you?</p><p class="card-best" data-best="tap">Not played yet</p><a class="play" href="/games/tap-trap" data-open="tap">Play now <span>↗</span></a></div></article>
-<article class="game-card" data-tags="reflex quick" data-game="reaction"><div class="art art-blue">⚡</div><div class="card-body"><span class="tag">REFLEX</span><h3>Reaction Rush</h3><p>Wait for green, then react as fast as you can.</p><p class="card-best" data-best="reaction">Not played yet</p><a class="play" href="/games/reaction-rush" data-open="reaction">Play now <span>↗</span></a></div></article>
-<article class="game-card" data-tags="brain quick" data-game="emoji"><div class="art art-yellow">🤔</div><div class="card-body"><span class="tag">BRAIN</span><h3>Emoji Decode</h3><p>Crack the phrase hidden in the emoji clues.</p><p class="card-best" data-best="emoji">Not played yet</p><a class="play" href="/games/emoji-decode" data-open="emoji">Play now <span>↗</span></a></div></article>
-<article class="game-card" data-tags="brain quick" data-game="quiz"><div class="art art-green">🧠</div><div class="card-body"><span class="tag">BRAIN</span><h3>Quick Quiz</h3><p>Five fast questions. Can you get a perfect score?</p><p class="card-best" data-best="quiz">Not played yet</p><a class="play" href="/games/quick-quiz" data-open="quiz">Play now <span>↗</span></a></div></article>
+<article class="game-card" data-tags="reflex quick" data-game="tap"><div class="art art-pink"><span>👆</span></div><div class="card-body"><span class="tag">REFLEX</span><h3>Tap Trap</h3><p>Tap the target. Avoid the traps. How sharp are you?</p><p class="card-best" data-best="tap">Not played yet</p><a class="play" href="/games/tap-trap" data-open="tap">▶ Play now</a></div></article>
+<article class="game-card" data-tags="reflex quick" data-game="reaction"><div class="art art-blue"><span>⚡</span></div><div class="card-body"><span class="tag">REFLEX</span><h3>Reaction Rush</h3><p>Wait for green, then react as fast as you can.</p><p class="card-best" data-best="reaction">Not played yet</p><a class="play" href="/games/reaction-rush" data-open="reaction">▶ Play now</a></div></article>
+<article class="game-card" data-tags="brain quick" data-game="emoji"><div class="art art-yellow"><span>🤔</span></div><div class="card-body"><span class="tag">BRAIN</span><h3>Emoji Decode</h3><p>Crack the phrase hidden in the emoji clues.</p><p class="card-best" data-best="emoji">Not played yet</p><a class="play" href="/games/emoji-decode" data-open="emoji">▶ Play now</a></div></article>
+<article class="game-card" data-tags="brain quick" data-game="quiz"><div class="art art-green"><span>🧠</span></div><div class="card-body"><span class="tag">BRAIN</span><h3>Quick Quiz</h3><p>Five fast questions. Can you get a perfect score?</p><p class="card-best" data-best="quiz">Not played yet</p><a class="play" href="/games/quick-quiz" data-open="quiz">▶ Play now</a></div></article>
 </div><p id="emptyState" class="empty" hidden>No games match that search.</p></section>
 <section class="share"><div><p class="eyebrow">FUN IS BETTER TOGETHER</p><h2>Challenge a friend.</h2><p>Share FUNTRO and see who gets the highest score.</p></div><button id="shareBtn" class="primary">Share FUNTRO ↗</button></section>
 </main>
