@@ -89,7 +89,7 @@ const ACHIEVEMENTS = [
   { id: 'first-game',   icon: '🎮', name: 'First Play',      desc: 'Play your first game' },
   { id: 'play-10',      icon: '🔥', name: 'Getting Warm',    desc: 'Play 10 games' },
   { id: 'play-50',      icon: '🏅', name: 'FUNTRO Regular',  desc: 'Play 50 games' },
-  { id: 'all-games',    icon: '🌈', name: 'Explorer',        desc: 'Play all 8 games' },
+  { id: 'all-games',    icon: '🌈', name: 'Explorer',        desc: 'Play all 10 games' },
   { id: 'streak-3',     icon: '📅', name: '3-Day Streak',    desc: 'Daily Challenge 3 days in a row' },
   { id: 'streak-7',     icon: '👑', name: 'Week Warrior',    desc: 'Daily Challenge 7 days in a row' },
   { id: 'perfect',      icon: '💯', name: 'Perfect Score',   desc: 'Score 5/5 in Quiz or Emoji Decode' },

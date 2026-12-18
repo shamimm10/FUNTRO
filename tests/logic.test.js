@@ -90,7 +90,7 @@ t('stroop round is consistent', () => {
 t('achievements earned from progress', () => {
   const none = L.earnedAchievements({ totalPlays:0, gamesPlayed:0, streak:0, best:{} });
   assert.deepStrictEqual(none, []);
-  const some = L.earnedAchievements({ totalPlays:12, gamesPlayed:8, streak:7,
+  const some = L.earnedAchievements({ totalPlays:12, gamesPlayed:10, streak:7,
     best:{ quiz:5, tap:30, reaction:310, memory:750 } });
   for (const id of ['first-game','play-10','all-games','streak-3','streak-7','perfect','tap-25','fast-finger','memory-pro'])
     assert.ok(some.includes(id), id);
