@@ -2,7 +2,7 @@
    Create a duel with your score, share the link, friend plays the same
    game and the higher score wins. Rooms live 24 hours. */
 
-const SCORE_MAX = { tap: 60, reaction: 500, emoji: 5, quiz: 5, memory: 1000, color: 600, number: 1000, aim: 600 };
+const SCORE_MAX = { tap: 60, reaction: 500, emoji: 5, quiz: 5, memory: 1000, color: 600, number: 1000, aim: 600, whack: 600, math: 600 };
 
 function json(data, status) {
   return new Response(JSON.stringify(data), {

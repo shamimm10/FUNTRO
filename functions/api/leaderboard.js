@@ -3,7 +3,7 @@
    Free tier friendly: one key per game (lb:<game>), top-50 JSON array.
    Basic anti-spam: score ceilings per game, name rules, per-IP cooldown. */
 
-const SCORE_MAX = { tap: 60, reaction: 500, emoji: 5, quiz: 5, memory: 1000, color: 600, number: 1000, aim: 600 };
+const SCORE_MAX = { tap: 60, reaction: 500, emoji: 5, quiz: 5, memory: 1000, color: 600, number: 1000, aim: 600, whack: 600, math: 600 };
 const COOLDOWN_SECONDS = 15;
 
 function json(data, status) {

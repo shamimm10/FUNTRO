@@ -324,3 +324,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .scorebar{margin:0 0 10px}
 .end-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .end-actions .primary,.end-actions .play{padding:12px 6px;font-size:13.5px;white-space:nowrap}
+.whack-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.hole{font-size:44px;padding:16px 0;border-radius:18px;border:1px solid #ffffff22;background:#ffffff10;cursor:pointer}
+.math-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.math-opt{font-size:24px;font-weight:900;padding:16px 0;border-radius:16px;border:1px solid #ffffff22;background:#ffffff14;color:#fff;cursor:pointer}
