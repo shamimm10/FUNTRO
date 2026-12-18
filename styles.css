@@ -322,3 +322,5 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .game-info{margin-top:12px}
 .info-how{display:none}
 .scorebar{margin:0 0 10px}
+.end-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.end-actions .primary,.end-actions .play{padding:12px 6px;font-size:13.5px;white-space:nowrap}
