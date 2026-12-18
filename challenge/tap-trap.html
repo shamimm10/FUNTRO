@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d0a1f">
+<title>Tap Trap Challenge | FUNTRO</title>
+<meta name="description" content="A friend challenged you at Tap Trap on FUNTRO. Tap the target while it is GREEN. Avoid the red traps — 15 seconds!">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FUNTRO">
+<meta property="og:title" content="⚔️ Tap Trap Challenge — can you beat the score?">
+<meta property="og:description" content="Tap the target while it is GREEN. Avoid the red traps — 15 seconds! Play free on FUNTRO.">
+<meta property="og:url" content="https://playfuntro.pages.dev/challenge/tap-trap.html">
+<meta property="og:image" content="https://playfuntro.pages.dev/og-tap.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tap Trap challenge on FUNTRO">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="⚔️ Tap Trap Challenge — can you beat the score?">
+<meta name="twitter:description" content="Tap the target while it is GREEN. Avoid the red traps — 15 seconds! Play free on FUNTRO.">
+<meta name="twitter:image" content="https://playfuntro.pages.dev/og-tap.png">
+<link rel="canonical" href="https://playfuntro.pages.dev/challenge/tap-trap.html">
+<link rel="icon" href="/icon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font:16px/1.55 "Segoe UI",Inter,ui-sans-serif,system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(600px 400px at 85% -5%,#ff4d8d55,transparent 60%),radial-gradient(500px 360px at 0% 100%,#9b5cff44,transparent 60%),linear-gradient(180deg,#141033,#0d0a1f 55%);display:flex;flex-direction:column;align-items:center;padding:22px 16px 44px}
+.brand{align-self:flex-start;font-weight:900;font-size:24px;color:#fff;text-decoration:none;display:flex;gap:11px;align-items:center}
+.brand-mark{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#ff4d8d,#ff9a3d);transform:rotate(-6deg)}
+.brand em{font-style:normal;background:linear-gradient(90deg,#ffd23d,#ff4d8d,#9b5cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{width:min(480px,100%);margin-top:38px;text-align:center;background:#1b1638cc;border:1px solid #ffffff1f;border-radius:28px;padding:34px 24px 30px;box-shadow:0 24px 60px #000a}
+.art{width:150px;height:150px;margin:0 auto 22px;border-radius:38px;display:grid;place-items:center;font-size:82px;background:linear-gradient(135deg,#ff4d8d,#ff9a3d);transform:rotate(-4deg);box-shadow:0 18px 40px #ff4d8d66}
+.eyebrow{display:inline-block;font-size:11px;letter-spacing:2.4px;font-weight:900;color:#ffd23d;background:#ffd23d1a;border:1px solid #ffd23d45;padding:6px 14px;border-radius:99px;margin:0 0 14px}
+h1{font-size:42px;line-height:1.05;margin:0 0 10px;font-weight:900;letter-spacing:-.5px}
+.score{font-size:19px;color:#b9b3e0;margin:0 0 6px}.score b{color:#ffd23d;font-size:24px}
+.desc{color:#b9b3e0;margin:0 0 26px}
+.play{display:block;padding:18px;border-radius:18px;background:linear-gradient(180deg,#ffe066,#ffd23d);color:#0d0a1f;font-size:19px;font-weight:900;text-decoration:none;box-shadow:0 6px 0 #c79a00,0 16px 30px #ffd23d40}
+.play:active{transform:translateY(4px);box-shadow:0 2px 0 #c79a00}
+.all{display:inline-block;margin-top:20px;color:#b9b3e0;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<a class="brand" href="/"><span class="brand-mark">🎮</span><span>FUN<em>TRO</em></span></a>
+<main class="card">
+<div class="art" aria-hidden="true">👆</div>
+<p class="eyebrow">⚔️ CHALLENGE</p>
+<h1>Tap Trap</h1>
+<p class="score" id="scoreLine">A friend challenged you!</p>
+<p class="desc">Tap the target while it is GREEN. Avoid the red traps — 15 seconds!</p>
+<a class="play" id="playBtn" href="/games/tap-trap">▶ Play Tap Trap</a>
+<a class="all" href="/">See all games →</a>
+</main>
+<script>
+(function () {
+  var raw = new URLSearchParams(location.search).get('score');
+  var score = Number(raw);
+  if (raw !== null && isFinite(score) && score >= 0) {
+    score = Math.floor(score);
+    document.getElementById('scoreLine').innerHTML =
+      'Your friend scored <b>' + score + '</b>. Can you beat it?';
+    document.getElementById('playBtn').href = '/games/tap-trap?score=' + score;
+  }
+})();
+</script>
+</body>
+</html>

@@ -19,8 +19,11 @@ function parseChallenge(search) {
   if (!GAMES[game] || !Number.isFinite(score) || score < 0) return null;
   return { game, score: Math.floor(score) };
 }
+/* Share links go to a per-game static page (/challenge/<slug>.html) so chat
+   apps show that game's own preview image; the page forwards the score. */
+const challengeSlug = (game) => GAMES[game].route.split('/').pop();
 function challengeUrl(origin, game, score) {
-  return origin + '/?game=' + encodeURIComponent(game) + '&score=' + Math.floor(score);
+  return origin + '/challenge/' + challengeSlug(game) + '.html?score=' + Math.floor(score);
 }
 function reactionScore(ms) { return Math.max(0, 500 - Math.round(ms)); }
 function tapScore(current, isTrap) { return isTrap ? Math.max(0, current - 2) : current + 1; }
@@ -125,7 +128,7 @@ const QUESTIONS = [
 ];
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { GAMES, GAME_IDS, storageKey, routeIdFromPath, parseChallenge, challengeUrl, reactionScore, tapScore, seedFromString, mulberry32, shuffle, dateKey, dailyGameFor, nextStreak, PUZZLES, QUESTIONS };
+  module.exports = { GAMES, GAME_IDS, storageKey, routeIdFromPath, parseChallenge, challengeUrl, challengeSlug, reactionScore, tapScore, seedFromString, mulberry32, shuffle, dateKey, dailyGameFor, nextStreak, PUZZLES, QUESTIONS };
 }
 
 /* ---------- Browser app ---------- */
@@ -133,6 +136,16 @@ if (typeof document !== 'undefined') {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   const modal = $('#modal'), content = $('#gameContent'), toast = $('#toast');
+
+  /* Arriving from a challenge page: /games/<slug>?score=<n> — show the
+     "Beat <score>" strip inside that game only. */
+  const routeChallenge = (() => {
+    const id = routeIdFromPath(location.pathname);
+    const raw = new URLSearchParams(location.search).get('score');
+    const score = Number(raw);
+    return id && raw !== null && Number.isFinite(score) && score >= 0
+      ? { game: id, score: Math.floor(score) } : null;
+  })();
 
   /* Timer registry: everything a game schedules is cleared on close/switch. */
   let timers = [], rafId = null, toastTimer = null;
@@ -218,7 +231,10 @@ if (typeof document !== 'undefined') {
       GAME_TIPS[game].map((t) => '<li>' + t + '</li>').join('') + '</ul></div></div>';
   }
   function shell(title, desc, html, game) {
-    content.innerHTML = '<a class="back-home" href="/" data-back>← All games</a><p class="eyebrow">FUNTRO GAME</p><h2 id="gameTitle">' + title + '</h2><p class="muted">' + desc + '</p><div class="game-stage">' + html + '</div>' +
+    const strip = game && routeChallenge && routeChallenge.game === game
+      ? '<p class="challenge-strip">⚔️ Challenge: beat <b>' + routeChallenge.score + '</b> in ' + GAMES[game].name + '!</p>'
+      : '';
+    content.innerHTML = '<a class="back-home" href="/" data-back>← All games</a><p class="eyebrow">FUNTRO GAME</p><h2 id="gameTitle">' + title + '</h2><p class="muted">' + desc + '</p>' + strip + '<div class="game-stage">' + html + '</div>' +
       (game ? gameInfo(game) : '');
   }
   function open(id) {

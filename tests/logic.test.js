@@ -14,9 +14,15 @@ t('routes map to games', () => {
   assert.strictEqual(L.routeIdFromPath('/games/quick-quiz'), 'quiz');
   assert.strictEqual(L.routeIdFromPath('/nope'), null);
 });
-t('challenge URL round-trips', () => {
-  const url = L.challengeUrl('https://playfuntro.pages.dev', 'tap', 23);
-  assert.strictEqual(url, 'https://playfuntro.pages.dev/?game=tap&score=23');
+t('challenge URL goes to per-game share page', () => {
+  assert.strictEqual(L.challengeUrl('https://playfuntro.pages.dev', 'tap', 23),
+    'https://playfuntro.pages.dev/challenge/tap-trap.html?score=23');
+  assert.strictEqual(L.challengeUrl('https://playfuntro.pages.dev', 'quiz', 5),
+    'https://playfuntro.pages.dev/challenge/quick-quiz.html?score=5');
+  assert.deepStrictEqual(L.GAME_IDS.map(g => L.challengeSlug(g)),
+    ['tap-trap', 'reaction-rush', 'emoji-decode', 'quick-quiz']);
+});
+t('old challenge links still parse', () => {
   assert.deepStrictEqual(L.parseChallenge('?game=tap&score=23'), { game:'tap', score:23 });
 });
 t('invalid challenges rejected', () => {
