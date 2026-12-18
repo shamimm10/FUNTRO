@@ -55,15 +55,19 @@ export async function onRequestPost({ request, env }) {
   const err = validate(game, name, score);
   if (err) return json({ error: err }, 400);
 
-  /* Per-IP cooldown so one device cannot flood the board. */
+  /* Per-IP cooldown so one device cannot flood the board.
+     Cloudflare KV expirationTtl must be at least 60 seconds, so store the
+     submit timestamp with a 60s TTL and compare elapsed time ourselves. */
   const ip = request.headers.get('cf-connecting-ip') || 'unknown';
   const rlKey = 'rl:' + ip + ':' + game;
-  if (await env.LEADERBOARD.get(rlKey)) {
-    return json({ error: 'Slow down — wait a few seconds before submitting again.' }, 429);
+  const last = Number(await env.LEADERBOARD.get(rlKey)) || 0;
+  const wait = COOLDOWN_SECONDS - Math.floor((Date.now() - last) / 1000);
+  if (last && wait > 0) {
+    return json({ error: 'একটু অপেক্ষা করো — ' + wait + ' সেকেন্ড পর আবার submit করো।' }, 429);
   }
 
   const entries = rank([...await readBoard(env.LEADERBOARD, game), { name, score, ts: Date.now() }]);
   await env.LEADERBOARD.put('lb:' + game, JSON.stringify(entries));
-  await env.LEADERBOARD.put(rlKey, '1', { expirationTtl: COOLDOWN_SECONDS });
+  await env.LEADERBOARD.put(rlKey, String(Date.now()), { expirationTtl: 60 });
   return json({ game, entries: entries.slice(0, 10) });
 }
