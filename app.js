@@ -276,6 +276,13 @@ if (typeof document !== 'undefined') {
     return id && raw !== null && Number.isFinite(score) && score >= 0
       ? { game: id, score: Math.floor(score) } : null;
   })();
+  /* Friend duel: /games/<slug>?duel=<id> — host score waits in KV. */
+  const routeDuelId = new URLSearchParams(location.search).get('duel');
+  let routeDuel = null;
+  if (routeDuelId && /^[a-z0-9]{8}$/.test(routeDuelId)) {
+    fetch('/api/duel?id=' + routeDuelId).then((r) => r.ok ? r.json() : null)
+      .then((d) => { routeDuel = d; }).catch(() => {});
+  }
 
   /* Timer registry: everything a game schedules is cleared on close/switch. */
   let timers = [], rafId = null, toastTimer = null;
@@ -509,14 +516,44 @@ if (typeof document !== 'undefined') {
       '<p class="level-line">⭐ Level ' + lv + ' · ' + levelName(lv) + '</p>' +
       (hook ? '<p class="near-miss">' + hook + '</p>' : '') +
       '<p class="muted">' + (r.isBest ? 'New personal best! 🎉' : 'Your best: ' + r.best) + '</p>' +
-      '<div class="end-actions"><button class="primary" id="shareScore">⚔️ Challenge a friend ↗</button>' +
+      '<div class="end-actions"><button class="primary" id="shareScore">⚔️ Challenge ↗</button>' +
       '<button class="play inline" id="again">▶ Play again</button>' +
       '<button class="play inline" id="shareCard">📸 Score card</button></div>' +
+      '<div class="end-actions" style="grid-template-columns:1fr"><button class="primary" id="duelBtn">🤺 Friend duel — same game, winner takes all</button></div>' +
+      '<p class="near-miss" id="duelResult"></p>' +
       leaderboardBlock(game, score));
     sfx('win'); buzz(40);
     $('#shareScore').onclick = () => shareChallenge(game, score);
     $('#shareCard').onclick = () => shareScoreCard(game, score);
     $('#again').onclick = () => open(game);
+    $('#duelBtn').onclick = async () => {
+      const name = cleanName(localStorage.getItem('funtro:v2:name') || '') || 'Player';
+      try {
+        const r = await fetch('/api/duel', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ game, name, score }) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Duel failed');
+        const url = location.origin + GAMES[game].route + '?duel=' + d.id;
+        const text = '🤺 Duel! I scored ' + score + ' in ' + GAMES[game].name + '. Play the same game — winner takes all!';
+        if (navigator.share) await navigator.share({ title: 'FUNTRO Duel', text, url });
+        else { await navigator.clipboard.writeText(text + ' ' + url); notify('Duel link copied! 🤺'); }
+      } catch (e) { if (e.name !== 'AbortError') notify(e.message || 'Duel failed — try again.'); }
+    };
+    /* Arrived from a duel link: submit this score and show the result. */
+    if (routeDuelId && routeDuel && routeDuel.game === game) {
+      const name = cleanName(localStorage.getItem('funtro:v2:name') || '') || 'Player';
+      fetch('/api/duel', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: routeDuelId, name, score }) })
+        .then((r) => r.json()).then((d) => {
+          const el = $('#duelResult');
+          if (!el || !d.host) return;
+          el.textContent = score > d.host.score
+            ? '🏆 Duel won! You ' + score + ' — ' + d.host.name + ' ' + d.host.score
+            : score === d.host.score
+              ? '🤝 Duel tied at ' + score + '! Play again to break it.'
+              : '😤 Duel lost: you ' + score + ' — ' + d.host.name + ' ' + d.host.score + '. Rematch?';
+        }).catch(() => {});
+    }
     wireLeaderboard(game, score);
   }
 
@@ -541,7 +578,9 @@ if (typeof document !== 'undefined') {
       GAME_TIPS[game].map((t) => '<li>' + t + '</li>').join('') + '</ul></div></div>';
   }
   function shell(title, desc, html, game) {
-    const strip = game && routeChallenge && routeChallenge.game === game
+    const strip = game && routeDuel && routeDuel.game === game
+      ? '<p class="challenge-strip">🤺 Duel vs <b>' + esc(routeDuel.host.name) + '</b> — beat <b>' + routeDuel.host.score + '</b> in ' + GAMES[game].name + '!</p>'
+      : game && routeChallenge && routeChallenge.game === game
       ? '<p class="challenge-strip">⚔️ Challenge: beat <b>' + routeChallenge.score + '</b> in ' + GAMES[game].name + '!</p>'
       : '';
     content.innerHTML = '<a class="back-home" href="/" data-back>← All games</a>' +
