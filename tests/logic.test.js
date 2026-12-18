@@ -6,7 +6,7 @@ const t = (name, fn) => { fn(); n++; console.log('ok -', name); };
 
 t('per-game storage keys are separate', () => {
   const keys = L.GAME_IDS.map(g => L.storageKey(g, 'best'));
-  assert.strictEqual(new Set(keys).size, 8);
+  assert.strictEqual(new Set(keys).size, 10);
   assert.notStrictEqual(L.storageKey('tap','best'), L.storageKey('quiz','best'));
 });
 t('routes map to games', () => {
@@ -21,7 +21,7 @@ t('challenge URL goes to per-game share page', () => {
     'https://playfuntro.pages.dev/challenge/quick-quiz.html?score=5');
   assert.deepStrictEqual(L.GAME_IDS.map(g => L.challengeSlug(g)),
     ['tap-trap', 'reaction-rush', 'emoji-decode', 'quick-quiz',
-     'memory-match', 'color-rush', 'number-rush', 'aim-trainer']);
+     'memory-match', 'color-rush', 'number-rush', 'aim-trainer', 'whack-a-mole', 'math-rush']);
 });
 t('old challenge links still parse', () => {
   assert.deepStrictEqual(L.parseChallenge('?game=tap&score=23'), { game:'tap', score:23 });
@@ -90,7 +90,7 @@ t('stroop round is consistent', () => {
 t('achievements earned from progress', () => {
   const none = L.earnedAchievements({ totalPlays:0, gamesPlayed:0, streak:0, best:{} });
   assert.deepStrictEqual(none, []);
-  const some = L.earnedAchievements({ totalPlays:12, gamesPlayed:8, streak:7,
+  const some = L.earnedAchievements({ totalPlays:12, gamesPlayed:10, streak:7,
     best:{ quiz:5, tap:30, reaction:310, memory:750 } });
   for (const id of ['first-game','play-10','all-games','streak-3','streak-7','perfect','tap-25','fast-finger','memory-pro'])
     assert.ok(some.includes(id), id);

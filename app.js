@@ -11,9 +11,11 @@ const GAMES = {
   color:    { name: 'Color Rush',    route: '/games/color-rush' },
   number:   { name: 'Number Rush',   route: '/games/number-rush' },
   aim:      { name: 'Aim Trainer',   route: '/games/aim-trainer' },
+  whack:    { name: 'Whack-a-Mole',  route: '/games/whack-a-mole' },
+  math:     { name: 'Math Rush',     route: '/games/math-rush' },
 };
 /* Plausible score ceilings — shared by client and the leaderboard API. */
-const SCORE_MAX = { tap: 60, reaction: 500, emoji: 5, quiz: 5, memory: 1000, color: 600, number: 1000, aim: 600 };
+const SCORE_MAX = { tap: 60, reaction: 500, emoji: 5, quiz: 5, memory: 1000, color: 600, number: 1000, aim: 600, whack: 600, math: 600 };
 const GAME_IDS = Object.keys(GAMES);
 const storageKey = (game, kind) => 'funtro:v2:' + game + ':' + kind;
 const routeIdFromPath = (path) => GAME_IDS.find((k) => GAMES[k].route === path) || null;
@@ -87,7 +89,7 @@ const ACHIEVEMENTS = [
   { id: 'first-game',   icon: '🎮', name: 'First Play',      desc: 'Play your first game' },
   { id: 'play-10',      icon: '🔥', name: 'Getting Warm',    desc: 'Play 10 games' },
   { id: 'play-50',      icon: '🏅', name: 'FUNTRO Regular',  desc: 'Play 50 games' },
-  { id: 'all-games',    icon: '🌈', name: 'Explorer',        desc: 'Play all 8 games' },
+  { id: 'all-games',    icon: '🌈', name: 'Explorer',        desc: 'Play all 10 games' },
   { id: 'streak-3',     icon: '📅', name: '3-Day Streak',    desc: 'Daily Challenge 3 days in a row' },
   { id: 'streak-7',     icon: '👑', name: 'Week Warrior',    desc: 'Daily Challenge 7 days in a row' },
   { id: 'perfect',      icon: '💯', name: 'Perfect Score',   desc: 'Score 5/5 in Quiz or Emoji Decode' },
@@ -566,6 +568,8 @@ if (typeof document !== 'undefined') {
     color: ['🎨 Tap the INK colour, not the word!', '🧠 Your brain will try to read — fight it', '⏱ 30 seconds, +10 correct, −5 wrong'],
     number: ['🔢 Tap numbers in order: 1, 2, 3 … 20', '👀 Scan the whole grid first', '⚡ Faster finish = higher score'],
     aim: ['🎯 Tap the target as fast as you can', '📍 It jumps to a new spot every hit', '⏱ 20 seconds — how many can you hit?'],
+      whack: ['🐹 Moles pop up from 9 holes', '🔨 Tap them before they hide', '⏱ 30 seconds — golden mole is +30!'],
+      math: ['➗ Quick sums, 4 answers', '⚡ Right answer +10, wrong −5', '⏱ 30 seconds — how fast is your brain?'],
   };
   function gameInfo(game) {
     const best = store.get(game, 'best');
@@ -596,7 +600,7 @@ if (typeof document !== 'undefined') {
     modal.hidden = false;
     document.body.style.overflow = document.body.classList.contains('game-page') ? 'auto' : 'hidden';
     ({ tap: tapGame, reaction: reactionGame, emoji: () => questionGame('emoji'), quiz: () => questionGame('quiz'),
-       memory: memoryGame, color: colorGame, number: numberGame, aim: aimGame }[id] || tapGame)();
+       memory: memoryGame, color: colorGame, number: numberGame, aim: aimGame, whack: whackGame, math: mathGame }[id] || tapGame)();
     document.title = (GAMES[id] ? GAMES[id].name : 'Game') + ' | FUNTRO';
   }
   function close() {
@@ -856,6 +860,82 @@ if (typeof document !== 'undefined') {
   }
 
   /* Aim Trainer: target jumps around; hit as many as you can in 20 seconds. */
+
+  function whackGame() {
+    let score = 0, hits = 0, active = false, endAt = 0, mole = -1, golden = false;
+    shell('Whack-a-Mole', 'Moles pop up — whack them fast! Golden mole is +30. 30 seconds!',
+      '<p class="scorebar"><span class="pill">⏱ <b id="wleft">30</b>s</span><span class="pill">🔨 Hits <b id="whits">0</b></span><span class="pill">⭐ Score <b id="wscore">0</b></span></p>' +
+      '<div class="whack-grid">' + Array.from({length:9},(_,i)=>'<button class="hole" data-hole="'+i+'" aria-label="Hole '+(i+1)+'">🕳️</button>').join('') + '</div>' +
+      '<button class="big-btn" id="wstart">Start game</button>', 'whack');
+    const holes = $$('.hole');
+    function pop() {
+      if (!active) return;
+      holes.forEach(h => h.textContent = '🕳️');
+      mole = Math.floor(Math.random() * 9); golden = Math.random() < 0.15;
+      holes[mole].textContent = golden ? '🌟' : '🐹';
+      later(pop, Math.max(450, 950 - hits * 18));
+    }
+    holes.forEach(h => h.onclick = () => {
+      if (!active) return;
+      if (Number(h.dataset.hole) === mole) {
+        hits++; score += golden ? 30 : 10; sfx('pop'); buzz(15);
+        $('#whits').textContent = hits; $('#wscore').textContent = score;
+        h.textContent = '💥'; mole = -1;
+      } else { score = Math.max(0, score - 5); $('#wscore').textContent = score; }
+    });
+    $('#wstart').onclick = () => {
+      active = true; endAt = Date.now() + 30000; $('#wstart').hidden = true; pop();
+      const tick = () => {
+        if (!active) return;
+        const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+        const el = $('#wleft'); if (el) el.textContent = left;
+        if (!left) { active = false; clearTimers();
+          endScreen('whack', score, 'Time up! ' + hits + ' moles whacked — score: ' + score, hits >= 30 ? 'Mole master! 🏆' : 'The moles fear you now 🐹');
+          return; }
+        rafId = requestAnimationFrame(tick);
+      };
+      tick();
+    };
+  }
+
+  function mathGame() {
+    let score = 0, right = 0, active = false, endAt = 0, answer = 0;
+    shell('Math Rush', 'Quick sums against the clock. Right +10, wrong −5. 30 seconds!',
+      '<p class="scorebar"><span class="pill">⏱ <b id="mleft">30</b>s</span><span class="pill">✅ <b id="mright">0</b></span><span class="pill">⭐ Score <b id="mscore">0</b></span></p>' +
+      '<h3 id="msum" style="text-align:center;font-size:40px">Ready?</h3>' +
+      '<div class="math-grid" id="mopts"></div>' +
+      '<button class="big-btn" id="mstart">Start game</button>', 'math');
+    function next() {
+      const a = 2 + Math.floor(Math.random() * 28), b = 2 + Math.floor(Math.random() * 28);
+      const ops = ['+', '−', '×']; const op = ops[Math.floor(Math.random() * 3)];
+      answer = op === '+' ? a + b : op === '−' ? a - b : a * b;
+      $('#msum').textContent = a + ' ' + op + ' ' + b + ' = ?';
+      const opts = new Set([answer]);
+      while (opts.size < 4) opts.add(answer + [1,-1,2,-2,10,-10,3,-3][Math.floor(Math.random()*8)]);
+      $('#mopts').innerHTML = [...opts].sort(() => Math.random() - 0.5)
+        .map(v => '<button class="math-opt" data-v="' + v + '">' + v + '</button>').join('');
+      $$('.math-opt').forEach(btn => btn.onclick = () => {
+        if (!active) return;
+        if (Number(btn.dataset.v) === answer) { right++; score += 10; sfx('pop'); }
+        else { score = Math.max(0, score - 5); sfx('bad'); buzz(30); }
+        $('#mright').textContent = right; $('#mscore').textContent = score; next();
+      });
+    }
+    $('#mstart').onclick = () => {
+      active = true; endAt = Date.now() + 30000; $('#mstart').hidden = true; next();
+      const tick = () => {
+        if (!active) return;
+        const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+        const el = $('#mleft'); if (el) el.textContent = left;
+        if (!left) { active = false; clearTimers();
+          endScreen('math', score, 'Time up! ' + right + ' right answers — score: ' + score, right >= 20 ? 'Human calculator! 🧮🏆' : 'Brain warmed up 🧠');
+          return; }
+        rafId = requestAnimationFrame(tick);
+      };
+      tick();
+    };
+  }
+
   function aimGame() {
     let score = 0, hits = 0, active = false, endAt = 0;
     shell('Aim Trainer', 'Tap the target every time it appears. 20 seconds — how sharp is your aim?',
