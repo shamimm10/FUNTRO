@@ -62,6 +62,26 @@ function stroopRound(rand) {
 const MEMORY_FACES = ['🍎', '🚀', '🐶', '🎸', '🌈', '⚽'];
 function memoryDeck(rand) { return shuffle([...MEMORY_FACES, ...MEMORY_FACES], rand); }
 
+/* ---------- Viral loop: levels, near-miss, combo ---------- */
+/* Level from score as a share of the game's ceiling: 1..10. */
+function levelFor(game, score) {
+  const max = SCORE_MAX[game] || 100;
+  return Math.max(1, Math.min(10, 1 + Math.floor((score / max) * 10)));
+}
+const LEVEL_NAMES = ['Beginner', 'Rookie', 'Player', 'Challenger', 'Pro', 'Expert', 'Master', 'Champion', 'Legend', 'GOAT'];
+function levelName(level) { return LEVEL_NAMES[Math.max(1, Math.min(10, level)) - 1]; }
+/* The hook line at game end: how close you were. */
+function nearMiss(score, best, challengeScore) {
+  if (challengeScore != null && score > challengeScore) return '⚔️ You beat the challenge score of ' + challengeScore + '!';
+  if (challengeScore != null && score === challengeScore) return '⚔️ So close — tied at ' + score + '! One more try?';
+  if (challengeScore != null) return '⚔️ Only ' + (challengeScore - score + 1) + ' more points to beat the challenge!';
+  if (best > 0 && score < best) return '🔥 Only ' + (best - score + 1) + ' more points to beat your best!';
+  if (best > 0 && score === best) return '🔥 You tied your best — one more try to break it!';
+  return '';
+}
+/* Combo: every 5 correct in a row earns a bonus. */
+function comboBonus(streak) { return streak > 0 && streak % 5 === 0 ? 25 : 0; }
+
 /* ---------- Achievements (localStorage) ---------- */
 const ACHIEVEMENTS = [
   { id: 'first-game',   icon: '🎮', name: 'First Play',      desc: 'Play your first game' },
@@ -238,7 +258,7 @@ const QUESTIONS = [
 ];
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { GAMES, GAME_IDS, SCORE_MAX, storageKey, routeIdFromPath, parseChallenge, challengeUrl, challengeSlug, reactionScore, tapScore, memoryScore, numberScore, colorScore, COLORS, stroopRound, MEMORY_FACES, memoryDeck, ACHIEVEMENTS, earnedAchievements, validLeaderboardEntry, cleanName, rankEntries, seedFromString, mulberry32, shuffle, dateKey, dailyGameFor, nextStreak, PUZZLES, QUESTIONS };
+  module.exports = { GAMES, GAME_IDS, SCORE_MAX, storageKey, routeIdFromPath, parseChallenge, challengeUrl, challengeSlug, reactionScore, tapScore, memoryScore, numberScore, colorScore, COLORS, stroopRound, MEMORY_FACES, memoryDeck, ACHIEVEMENTS, earnedAchievements, validLeaderboardEntry, cleanName, rankEntries, seedFromString, mulberry32, shuffle, dateKey, dailyGameFor, nextStreak, PUZZLES, QUESTIONS, levelFor, levelName, nearMiss, comboBonus };
 }
 
 /* ---------- Browser app ---------- */
@@ -444,16 +464,58 @@ if (typeof document !== 'undefined') {
       else { await navigator.clipboard.writeText(data.text + ' ' + url); notify('Challenge link copied!'); }
     } catch (e) { if (e.name !== 'AbortError') notify('Sharing is not available here.'); }
   }
+  /* Score card image (canvas) — share the picture, not just a link. */
+  function scoreCard(game, score) {
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1080;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 1080, 1080);
+    g.addColorStop(0, '#2a165e'); g.addColorStop(0.55, '#7b2ff7'); g.addColorStop(1, '#ff4d8d');
+    x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
+    x.textAlign = 'center'; x.fillStyle = '#ffd23d';
+    x.font = '900 64px system-ui, sans-serif'; x.fillText('🎮 FUNTRO', 540, 170);
+    x.fillStyle = '#fff'; x.font = '800 76px system-ui, sans-serif';
+    x.fillText(GAMES[game].name, 540, 330);
+    x.font = '900 300px system-ui, sans-serif'; x.fillText(String(score), 540, 660);
+    const lv = levelFor(game, score);
+    x.fillStyle = '#ffd23d'; x.font = '800 64px system-ui, sans-serif';
+    x.fillText('⭐ Level ' + lv + ' · ' + levelName(lv), 540, 790);
+    x.fillStyle = '#fff'; x.font = '600 52px system-ui, sans-serif';
+    x.fillText('Can you beat me?', 540, 910);
+    x.font = '600 44px system-ui, sans-serif'; x.fillText('playfuntro.pages.dev', 540, 990);
+    return c;
+  }
+  async function shareScoreCard(game, score) {
+    const url = challengeUrl(location.origin, game, score);
+    const text = 'I scored ' + score + ' in ' + GAMES[game].name + ' on FUNTRO. Can you beat me?';
+    try {
+      const blob = await new Promise((res) => scoreCard(game, score).toBlob(res, 'image/png'));
+      const file = new File([blob], 'funtro-score.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], text, url });
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'funtro-score.png'; a.click();
+      notify('Score card saved! 📸');
+    } catch (e) { if (e.name !== 'AbortError') shareChallenge(game, score); }
+  }
   function endScreen(game, score, headline, detail) {
     const r = finish(game, score);
+    const lv = levelFor(game, score);
+    const challengeScore = routeChallenge && routeChallenge.game === game ? routeChallenge.score : null;
+    const hook = nearMiss(score, r.best, challengeScore);
     shell(GAMES[game].name, 'Challenge complete!',
       '<h3>' + headline + '</h3><p>' + detail + '</p>' +
+      '<p class="level-line">⭐ Level ' + lv + ' · ' + levelName(lv) + '</p>' +
+      (hook ? '<p class="near-miss">' + hook + '</p>' : '') +
       '<p class="muted">' + (r.isBest ? 'New personal best! 🎉' : 'Your best: ' + r.best) + '</p>' +
-      '<div class="end-actions"><button class="primary" id="shareScore">Share challenge ↗</button>' +
-      '<button class="play inline" id="again">▶ Play again</button></div>' +
+      '<div class="end-actions"><button class="primary" id="shareScore">⚔️ Challenge a friend ↗</button>' +
+      '<button class="play inline" id="again">▶ Play again</button>' +
+      '<button class="play inline" id="shareCard">📸 Score card</button></div>' +
       leaderboardBlock(game, score));
     sfx('win'); buzz(40);
     $('#shareScore').onclick = () => shareChallenge(game, score);
+    $('#shareCard').onclick = () => shareScoreCard(game, score);
     $('#again').onclick = () => open(game);
     wireLeaderboard(game, score);
   }
@@ -668,7 +730,7 @@ if (typeof document !== 'undefined') {
 
   /* Color Rush: Stroop test — tap the ink colour, not the word. 30 seconds. */
   function colorGame() {
-    let score = 0, active = false, round = null, endAt = 0;
+    let score = 0, active = false, round = null, endAt = 0, streak = 0;
     shell('Color Rush', 'Tap the INK colour — not what the word says! +10 correct, −5 wrong. 30 seconds.',
       '<p class="scorebar"><span class="pill">⏱ <b id="cleft">30</b>s</span><span class="pill">⭐ Score <b id="cscore">0</b></span></p>' +
       '<div class="stroop-word" id="stroopWord">Ready?</div>' +
@@ -686,8 +748,11 @@ if (typeof document !== 'undefined') {
         if (!active) return;
         const correct = Number(b.dataset.color) === round.answer;
         score = colorScore(score, correct);
+        streak = correct ? streak + 1 : 0;
+        const bonus = comboBonus(streak);
+        if (bonus) { score += bonus; notify('🔥 Combo x' + streak + '! +' + bonus + ' bonus'); }
         $('#cscore').textContent = score;
-        $('#chint').textContent = correct ? 'Correct! +10 ✓' : 'Wrong ink! −5';
+        $('#chint').textContent = correct ? 'Correct! +10 ✓' + (streak >= 3 ? ' 🔥 x' + streak : '') : 'Wrong ink! −5';
         if (correct) sfx('good'); else { sfx('bad'); buzz(50); }
         next();
       });
@@ -853,9 +918,33 @@ if (typeof document !== 'undefined') {
     renderMute();
     if (!muted()) sfx('good');
   };
+  /* Today's best across all games, from the real leaderboard. */
+  async function renderTodayBest() {
+    const el = $('#todayBest');
+    if (!el) return;
+    const today = dateKey();
+    let best = null;
+    for (const g of GAME_IDS) {
+      try {
+        const entries = await fetchBoard(g);
+        for (const e of entries) {
+          if (e.ts && dateKey(new Date(e.ts)) === today && (!best || e.score > best.score)) {
+            best = { game: g, name: e.name, score: e.score };
+          }
+        }
+      } catch (err) { /* board warming up */ }
+    }
+    el.innerHTML = best
+      ? '<div><p class="eyebrow">👑 TODAY\'S BEST</p><h2>' + esc(best.name) + ' · ' + best.score + '</h2>' +
+        '<p>in ' + GAMES[best.game].name + ' — can you beat it today?</p></div>' +
+        '<a class="primary daily-play" href="' + GAMES[best.game].route + '" data-open="' + best.game + '">Play ' + GAMES[best.game].name + ' ↗</a>'
+      : '<div><p class="eyebrow">👑 TODAY\'S BEST</p><h2>No score yet today</h2>' +
+        '<p>Play any game and put your name on top!</p></div>';
+  }
   renderMute();
   $$('#boardTabs .filter').forEach((b) => b.onclick = () => { boardGame = b.dataset.board; renderBoard(); });
   renderBoard();
+  renderTodayBest();
   renderAchievements();
   renderChallenge();
   stats();
