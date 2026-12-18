@@ -544,8 +544,12 @@ if (typeof document !== 'undefined') {
     const strip = game && routeChallenge && routeChallenge.game === game
       ? '<p class="challenge-strip">⚔️ Challenge: beat <b>' + routeChallenge.score + '</b> in ' + GAMES[game].name + '!</p>'
       : '';
-    content.innerHTML = '<a class="back-home" href="/" data-back>← All games</a><p class="eyebrow">FUNTRO GAME</p><h2 id="gameTitle">' + title + '</h2><p class="muted">' + desc + '</p>' + strip + '<div class="game-stage">' + html + '</div>' +
+    content.innerHTML = '<a class="back-home" href="/" data-back>← All games</a>' +
+      (game ? '<button class="retry-btn" id="retryBtn" aria-label="Try again">↻ Try again</button>' : '') +
+      '<p class="eyebrow">FUNTRO GAME</p><h2 id="gameTitle">' + title + '</h2><p class="muted">' + desc + '</p>' + strip + '<div class="game-stage">' + html + '</div>' +
       (game ? gameInfo(game) : '');
+    const retry = $('#retryBtn');
+    if (retry && game) retry.onclick = () => open(game);
   }
   function open(id) {
     clearTimers();
