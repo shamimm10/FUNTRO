@@ -21,7 +21,7 @@ t('challenge URL goes to per-game share page', () => {
     'https://playfuntro.pages.dev/challenge/quick-quiz.html?score=5');
   assert.deepStrictEqual(L.GAME_IDS.map(g => L.challengeSlug(g)),
     ['tap-trap', 'reaction-rush', 'emoji-decode', 'quick-quiz',
-     'memory-match', 'color-rush', 'number-rush', 'aim-trainer']);
+     'memory-match', 'color-rush', 'number-rush', 'aim-trainer', 'whack-a-mole', 'math-rush']);
 });
 t('old challenge links still parse', () => {
   assert.deepStrictEqual(L.parseChallenge('?game=tap&score=23'), { game:'tap', score:23 });
