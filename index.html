@@ -2,16 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0d0a1f"><meta name="description" content="FUNTRO — quick, clever mini-games for a little break. Play Tap Trap, Reaction Rush, Emoji Decode and Quick Quiz.">
-<meta property="og:title" content="FUNTRO — Tiny Games, Big Fun"><meta property="og:description" content="Four quick games. One fun place."><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="FUNTRO — Tiny Games, Big Fun"><meta name="twitter:description" content="Four quick games. One fun place."><link rel="canonical" href="https://playfuntro.pages.dev/">
+<meta name="theme-color" content="#0d0a1f"><meta name="description" content="FUNTRO — quick, clever mini-games for a little break. Play 8 mini-games: Tap Trap, Memory Match, Color Rush, Aim Trainer and more.">
+<meta property="og:title" content="FUNTRO — Tiny Games, Big Fun"><meta property="og:description" content="Eight quick games. One fun place."><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="FUNTRO — Tiny Games, Big Fun"><meta name="twitter:description" content="Eight quick games. One fun place."><link rel="canonical" href="https://playfuntro.pages.dev/">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/styles.css">
 <title>FUNTRO — Tiny Games, Big Fun</title>
 </head>
 <body>
-<header class="top"><a class="brand" href="/"><span class="brand-mark">🎮</span> FUN<em>TRO</em></a></header>
+<header class="top"><a class="brand" href="/"><span class="brand-mark">🎮</span> FUN<em>TRO</em></a><button id="muteBtn" class="mute-btn" aria-label="Mute sound">🔊</button></header>
 <main>
-<section class="hero"><div class="floaters" aria-hidden="true"><span>👆</span><span>⚡</span><span>🤔</span><span>🧠</span></div><p class="eyebrow">A LITTLE BREAK, A LOT OF FUN</p><h1>Ready, set,<br><span class="grad">PLAY!</span></h1><p class="sub">Four quick games to challenge your reflexes, brain and emoji skills.</p>
-<div class="stats"><div><strong id="playedCount">0</strong><small>Games played</small></div><div><strong id="bestScore">—</strong><small>Best score</small></div><div><strong>4</strong><small>Mini games</small></div></div></section>
+<section class="hero"><div class="floaters" aria-hidden="true"><span>👆</span><span>⚡</span><span>🤔</span><span>🧠</span></div><p class="eyebrow">A LITTLE BREAK, A LOT OF FUN</p><h1>Ready, set,<br><span class="grad">PLAY!</span></h1><p class="sub">Eight quick games to challenge your reflexes, memory, brain and aim.</p>
+<div class="stats"><div><strong id="playedCount">0</strong><small>Games played</small></div><div><strong id="bestScore">—</strong><small>Best score</small></div><div><strong>8</strong><small>Mini games</small></div></div></section>
 <section class="share" id="challengeBanner" hidden></section>
 <section class="share" id="dailyChallenge"></section>
 <section class="games"><div class="section-head"><div><p class="eyebrow">PICK YOUR CHALLENGE</p><h2>Game zone</h2></div><label class="search"><span>⌕</span><input id="search" type="search" placeholder="Find a game…" aria-label="Find a game"></label></div>
@@ -21,7 +21,19 @@
 <article class="game-card" data-tags="reflex quick" data-game="reaction"><div class="art art-blue"><span>⚡</span></div><div class="card-body"><span class="tag">REFLEX</span><h3>Reaction Rush</h3><p>Wait for green, then react as fast as you can.</p><p class="card-best" data-best="reaction">Not played yet</p><a class="play" href="/games/reaction-rush" data-open="reaction">▶ Play now</a></div></article>
 <article class="game-card" data-tags="brain quick" data-game="emoji"><div class="art art-yellow"><span>🤔</span></div><div class="card-body"><span class="tag">BRAIN</span><h3>Emoji Decode</h3><p>Crack the phrase hidden in the emoji clues.</p><p class="card-best" data-best="emoji">Not played yet</p><a class="play" href="/games/emoji-decode" data-open="emoji">▶ Play now</a></div></article>
 <article class="game-card" data-tags="brain quick" data-game="quiz"><div class="art art-green"><span>🧠</span></div><div class="card-body"><span class="tag">BRAIN</span><h3>Quick Quiz</h3><p>Five fast questions. Can you get a perfect score?</p><p class="card-best" data-best="quiz">Not played yet</p><a class="play" href="/games/quick-quiz" data-open="quiz">▶ Play now</a></div></article>
+
+<article class="game-card" data-tags="brain" data-game="memory"><div class="art art-purple"><span>🃏</span></div><div class="card-body"><span class="tag">BRAIN</span><h3>Memory Match</h3><p>Flip the cards. Match all 6 pairs, fast!</p><p class="card-best" data-best="memory">Not played yet</p><a class="play" href="/games/memory-match" data-open="memory">▶ Play now</a></div></article>
+<article class="game-card" data-tags="brain reflex quick" data-game="color"><div class="art art-rainbow"><span>🎨</span></div><div class="card-body"><span class="tag">BRAIN + REFLEX</span><h3>Color Rush</h3><p>Tap the ink colour, not the word. Brain trap!</p><p class="card-best" data-best="color">Not played yet</p><a class="play" href="/games/color-rush" data-open="color">▶ Play now</a></div></article>
+<article class="game-card" data-tags="reflex quick" data-game="number"><div class="art art-teal"><span>🔢</span></div><div class="card-body"><span class="tag">REFLEX</span><h3>Number Rush</h3><p>Tap 1 to 20 in order. How fast are your eyes?</p><p class="card-best" data-best="number">Not played yet</p><a class="play" href="/games/number-rush" data-open="number">▶ Play now</a></div></article>
+<article class="game-card" data-tags="reflex quick" data-game="aim"><div class="art art-red"><span>🎯</span></div><div class="card-body"><span class="tag">REFLEX</span><h3>Aim Trainer</h3><p>Hit the jumping target. 20 seconds of aim!</p><p class="card-best" data-best="aim">Not played yet</p><a class="play" href="/games/aim-trainer" data-open="aim">▶ Play now</a></div></article>
 </div><p id="emptyState" class="empty" hidden>No games match that search.</p></section>
+
+<section class="panel-section" id="leaderboardSection"><div class="section-head"><div><p class="eyebrow">🌍 GLOBAL LEADERBOARD</p><h2>Top players</h2></div></div>
+<div class="filters" id="boardTabs" role="group" aria-label="Leaderboard game">
+<button class="filter active" data-board="tap">👆 Tap Trap</button><button class="filter" data-board="reaction">⚡ Reaction</button><button class="filter" data-board="emoji">🤔 Emoji</button><button class="filter" data-board="quiz">🧠 Quiz</button><button class="filter" data-board="memory">🃏 Memory</button><button class="filter" data-board="color">🎨 Color</button><button class="filter" data-board="number">🔢 Number</button><button class="filter" data-board="aim">🎯 Aim</button></div>
+<div class="panel-card" id="boardList"><p class="muted">Loading…</p></div></section>
+<section class="panel-section"><div class="section-head"><div><p class="eyebrow">🏆 ACHIEVEMENTS</p><h2>Your badges</h2></div><p class="muted" id="badgeCount"></p></div>
+<div class="badges" id="achievements"></div></section>
 <section class="share"><div><p class="eyebrow">FUN IS BETTER TOGETHER</p><h2>Challenge a friend.</h2><p>Share FUNTRO and see who gets the highest score.</p></div><button id="shareBtn" class="primary">Share FUNTRO ↗</button></section>
 </main>
 <footer><span>© <span id="year"></span> FUNTRO</span><span>Small games. Good breaks.</span></footer>
