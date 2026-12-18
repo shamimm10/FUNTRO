@@ -238,3 +238,67 @@ footer{border-top:1px solid var(--line);padding:22px 0 34px;display:flex;justify
 
 /* ---------- Challenge strip inside a game ---------- */
 .challenge-strip{margin:0 0 14px;padding:12px 16px;border-radius:16px;font-weight:800;text-align:center;color:#0d0a1f;background:linear-gradient(92deg,var(--yellow),var(--orange));box-shadow:0 10px 24px #ffd23d40}
+
+/* ---------- New game art ---------- */
+.art-purple{background:linear-gradient(140deg,#9b5cff,#5c2bd9)}
+.art-rainbow{background:linear-gradient(140deg,#ff4d8d,#ff9a3d 35%,#ffd23d 60%,#3ddc84 85%,#3da9fc)}
+.art-teal{background:linear-gradient(140deg,#14b8a6,#0369a1)}
+.art-red{background:linear-gradient(140deg,#ff4d5e,#b91c1c)}
+.mute-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#ffffff12;font-size:20px;cursor:pointer}
+.mute-btn:active{transform:scale(.92)}
+
+/* ---------- Leaderboard + achievements sections ---------- */
+.panel-section{padding:8px 0 30px}
+.panel-card{border-radius:var(--radius);background:var(--panel);border:1px solid var(--line);padding:10px 18px}
+.board{list-style:none;margin:0;padding:0}
+.board li{display:flex;align-items:center;gap:12px;padding:11px 6px;border-bottom:1px solid var(--line);font-size:16px}
+.board li:last-child{border-bottom:0}
+.board .rank{width:34px;text-align:center;font-weight:900}
+.board .bname{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board b{color:var(--yellow);font-size:18px}
+.board li.me{background:#ffd23d1c;border-radius:12px}
+.badges{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.badge{border-radius:18px;padding:16px 12px;text-align:center;background:#ffffff08;border:1px solid var(--line);opacity:.55}
+.badge.got{opacity:1;background:linear-gradient(160deg,#ffd23d26,#ff4d8d1c);border-color:#ffd23d55}
+.badge-ico{display:block;font-size:34px;margin-bottom:6px}
+.badge strong{display:block;font-size:14px}
+.badge small{color:var(--muted);font-size:11.5px;line-height:1.35;display:block;margin-top:3px}
+@media(max-width:760px){.badges{grid-template-columns:repeat(2,1fr)}}
+
+/* Leaderboard inside end screen */
+.lb{margin-top:18px;text-align:left;border-top:1px solid var(--line);padding-top:16px}
+.lb-submit{display:flex;gap:10px;margin:10px 0 14px}
+.lb-submit input{flex:1;min-width:0;background:#ffffff10;border:1.5px solid var(--line);border-radius:14px;color:#fff;padding:12px 14px;font-size:16px;outline:0}
+.lb-submit input:focus{border-color:var(--yellow)}
+.lb-submit .primary{padding:12px 16px;font-size:15px}
+.lb-submit .primary:disabled{opacity:.55}
+
+/* ---------- Memory Match ---------- */
+.memory-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 14px}
+.mem-card{aspect-ratio:3/4;border:0;border-radius:16px;cursor:pointer;font-size:40px;display:grid;place-items:center;
+  background:linear-gradient(150deg,#5c5cff,#9b5cff);box-shadow:0 5px 0 #3d2a8f;transition:transform .18s,background .18s}
+.mem-card .mem-face{opacity:0;transform:scale(.5);transition:all .18s}
+.mem-card.flipped{background:linear-gradient(150deg,#2a2160,#1b1638);box-shadow:inset 0 0 0 2px var(--purple)}
+.mem-card.flipped .mem-face{opacity:1;transform:scale(1)}
+.mem-card.matched{background:linear-gradient(150deg,#3ddc8440,#0ea55a33);box-shadow:inset 0 0 0 2px var(--green);cursor:default}
+.mem-card:active{transform:scale(.95)}
+
+/* ---------- Color Rush ---------- */
+.stroop-word{font-size:clamp(44px,13vw,64px);font-weight:900;letter-spacing:1px;margin:8px 0 18px;text-shadow:0 6px 24px #000a}
+.color-answers button{border-color:var(--c);color:var(--c);background:#ffffff08}
+.color-answers button:active{background:var(--c);color:#0d0a1f}
+
+/* ---------- Number Rush ---------- */
+.number-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:4px 0 14px}
+.num-btn{aspect-ratio:1;border:1.5px solid #ffffff2b;border-radius:14px;background:#ffffff10;color:#fff;
+  font-size:20px;font-weight:900;cursor:pointer;transition:all .13s}
+.num-btn:active{transform:scale(.93)}
+.num-btn.done{background:linear-gradient(150deg,#3ddc84,#0ea55a);color:#06281a;border-color:transparent;opacity:.85}
+.num-btn.wrong{background:#ff4d5e66;border-color:#ff4d5e}
+
+/* ---------- Aim Trainer ---------- */
+.aim-arena{position:relative;height:320px;border-radius:18px;background:radial-gradient(260px 180px at 50% 40%,#ff4d5e22,transparent),#0a0720;border:1px dashed #ffffff30;overflow:hidden;margin-bottom:12px}
+.aim-target{position:absolute;border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0;transition:left .12s,top .12s;filter:drop-shadow(0 6px 14px #ff4d5e88)}
+.aim-target[hidden]{display:none}
+.aim-start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(280px,80%)}
+.aim-start:active{transform:translate(-50%,-46%)}

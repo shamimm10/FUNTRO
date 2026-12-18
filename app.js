@@ -7,7 +7,13 @@ const GAMES = {
   reaction: { name: 'Reaction Rush', route: '/games/reaction-rush' },
   emoji:    { name: 'Emoji Decode',  route: '/games/emoji-decode' },
   quiz:     { name: 'Quick Quiz',    route: '/games/quick-quiz' },
+  memory:   { name: 'Memory Match',  route: '/games/memory-match' },
+  color:    { name: 'Color Rush',    route: '/games/color-rush' },
+  number:   { name: 'Number Rush',   route: '/games/number-rush' },
+  aim:      { name: 'Aim Trainer',   route: '/games/aim-trainer' },
 };
+/* Plausible score ceilings — shared by client and the leaderboard API. */
+const SCORE_MAX = { tap: 60, reaction: 500, emoji: 5, quiz: 5, memory: 1000, color: 600, number: 1000, aim: 600 };
 const GAME_IDS = Object.keys(GAMES);
 const storageKey = (game, kind) => 'funtro:v2:' + game + ':' + kind;
 const routeIdFromPath = (path) => GAME_IDS.find((k) => GAMES[k].route === path) || null;
@@ -27,6 +33,84 @@ function challengeUrl(origin, game, score) {
 }
 function reactionScore(ms) { return Math.max(0, 500 - Math.round(ms)); }
 function tapScore(current, isTrap) { return isTrap ? Math.max(0, current - 2) : current + 1; }
+/* Memory Match: 6 pairs. Faster + fewer flips = higher. */
+function memoryScore(seconds, moves) {
+  return Math.max(0, Math.min(1000, 1000 - Math.round(seconds) * 10 - moves * 5));
+}
+/* Number Rush: tap 1..20 in order. Faster = higher. */
+function numberScore(seconds) {
+  return Math.max(0, Math.min(1000, 1000 - Math.round(seconds) * 20));
+}
+/* Color Rush (Stroop): +10 correct ink colour, −5 wrong, floor 0. */
+function colorScore(current, correct) { return correct ? current + 10 : Math.max(0, current - 5); }
+const COLORS = [
+  { name: 'RED', hex: '#ff4d5e' }, { name: 'BLUE', hex: '#3da9fc' },
+  { name: 'GREEN', hex: '#3ddc84' }, { name: 'YELLOW', hex: '#ffd23d' },
+  { name: 'PURPLE', hex: '#9b5cff' }, { name: 'ORANGE', hex: '#ff9a3d' },
+];
+/* One Stroop round: a word shown in a (usually different) ink colour.
+   options = the ink choices to tap; answer = index of the ink colour. */
+function stroopRound(rand) {
+  const r = rand || Math.random;
+  const word = Math.floor(r() * COLORS.length);
+  let ink = Math.floor(r() * COLORS.length);
+  if (r() < 0.8 && ink === word) ink = (ink + 1 + Math.floor(r() * (COLORS.length - 1))) % COLORS.length;
+  const others = shuffle(COLORS.map((_, i) => i).filter((i) => i !== ink), r).slice(0, 3);
+  const options = shuffle([ink, ...others], r);
+  return { word, ink, options, answer: options.indexOf(ink) };
+}
+const MEMORY_FACES = ['🍎', '🚀', '🐶', '🎸', '🌈', '⚽'];
+function memoryDeck(rand) { return shuffle([...MEMORY_FACES, ...MEMORY_FACES], rand); }
+
+/* ---------- Achievements (localStorage) ---------- */
+const ACHIEVEMENTS = [
+  { id: 'first-game',   icon: '🎮', name: 'First Play',      desc: 'Play your first game' },
+  { id: 'play-10',      icon: '🔥', name: 'Getting Warm',    desc: 'Play 10 games' },
+  { id: 'play-50',      icon: '🏅', name: 'FUNTRO Regular',  desc: 'Play 50 games' },
+  { id: 'all-games',    icon: '🌈', name: 'Explorer',        desc: 'Play all 8 games' },
+  { id: 'streak-3',     icon: '📅', name: '3-Day Streak',    desc: 'Daily Challenge 3 days in a row' },
+  { id: 'streak-7',     icon: '👑', name: 'Week Warrior',    desc: 'Daily Challenge 7 days in a row' },
+  { id: 'perfect',      icon: '💯', name: 'Perfect Score',   desc: 'Score 5/5 in Quiz or Emoji Decode' },
+  { id: 'tap-25',       icon: '👆', name: 'Tap Master',      desc: 'Score 25+ in Tap Trap' },
+  { id: 'fast-finger',  icon: '⚡', name: 'Fast Finger',     desc: 'Score 300+ in Reaction Rush' },
+  { id: 'memory-pro',   icon: '🧠', name: 'Memory Pro',      desc: 'Score 700+ in Memory Match' },
+];
+/* Pure check: given a snapshot of progress, which achievement ids are earned? */
+function earnedAchievements(s) {
+  const out = [];
+  if (s.totalPlays >= 1) out.push('first-game');
+  if (s.totalPlays >= 10) out.push('play-10');
+  if (s.totalPlays >= 50) out.push('play-50');
+  if (s.gamesPlayed >= GAME_IDS.length) out.push('all-games');
+  if (s.streak >= 3) out.push('streak-3');
+  if (s.streak >= 7) out.push('streak-7');
+  if (s.best.quiz >= 5 || s.best.emoji >= 5) out.push('perfect');
+  if (s.best.tap >= 25) out.push('tap-25');
+  if (s.best.reaction >= 300) out.push('fast-finger');
+  if (s.best.memory >= 700) out.push('memory-pro');
+  return out;
+}
+
+/* ---------- Leaderboard validation (shared rules with the API) ---------- */
+function validLeaderboardEntry(game, name, score) {
+  if (!GAMES[game]) return 'Unknown game';
+  if (typeof name !== 'string') return 'Name required';
+  const clean = name.trim();
+  if (clean.length < 2 || clean.length > 16) return 'Name must be 2–16 characters';
+  if (!/^[\p{L}\p{M}\p{N} _.\-]+$/u.test(clean)) return 'Name has invalid characters';
+  if (!Number.isInteger(score) || score <= 0 || score > SCORE_MAX[game]) return 'Score out of range';
+  return null;
+}
+function cleanName(name) { return String(name).trim().replace(/\s+/g, ' '); }
+/* Keep each player's best score only, sorted high → low, capped. */
+function rankEntries(entries, cap) {
+  const best = new Map();
+  for (const e of entries) {
+    const key = e.name.toLowerCase();
+    if (!best.has(key) || e.score > best.get(key).score) best.set(key, e);
+  }
+  return [...best.values()].sort((a, b) => b.score - a.score || a.ts - b.ts).slice(0, cap || 50);
+}
 
 /* Deterministic PRNG so Daily Challenge is the same for everyone on a given date. */
 function seedFromString(str) {
@@ -91,6 +175,14 @@ const PUZZLES = [
   { q: '🐘 + 🎪', a: ['Circus elephant', 'Big show', 'Jumbo party', 'Animal circus'], c: 0 },
   { q: '🍕 + 🎬', a: ['Pizza night', 'Movie snack', 'Dinner and a movie', 'Food film'], c: 2 },
   { q: '🔑 + ❤️', a: ['Key to my heart', 'Locked love', 'Heart key', 'Secret love'], c: 0 },
+  { q: '🦋 + 🌸', a: ['Butterfly garden', 'Spring day', 'Flower fly', 'Pretty wings'], c: 0 },
+  { q: '🍯 + 🌙', a: ['Sweet dreams', 'Honeymoon', 'Night snack', 'Moon honey'], c: 1 },
+  { q: '🎧 + 🎵', a: ['Music lover', 'Headphones', 'DJ night', 'Song time'], c: 0 },
+  { q: '🏖️ + 🍹', a: ['Beach party', 'Summer holiday', 'Cold drink', 'Sea view'], c: 1 },
+  { q: '🐧 + ❄️', a: ['Cold bird', 'Penguin in snow', 'Winter swim', 'Ice bird'], c: 1 },
+  { q: '🔥 + 🧊', a: ['Fire and ice', 'Hot cold', 'Steam', 'Melting'], c: 0 },
+  { q: '📱 + 💬', a: ['Phone call', 'Texting', 'Chat app', 'Mobile talk'], c: 1 },
+  { q: '🌍 + 🌱', a: ['Green planet', 'Earth day', 'Save nature', 'World garden'], c: 2 },
 ];
 const QUESTIONS = [
   { q: 'Which planet is known as the Red Planet?', a: ['Venus', 'Mars', 'Jupiter', 'Mercury'], c: 1 },
@@ -125,10 +217,28 @@ const QUESTIONS = [
   { q: 'How many colours are in a rainbow?', a: ['5', '6', '7', '8'], c: 2 },
   { q: 'Which planet is closest to the Sun?', a: ['Venus', 'Earth', 'Mercury', 'Mars'], c: 2 },
   { q: 'What is 9 × 8?', a: ['64', '72', '81', '56'], c: 1 },
+  { q: 'Which is the largest desert in the world?', a: ['Sahara', 'Gobi', 'Antarctic desert', 'Arabian'], c: 2 },
+  { q: 'How many players are on a football team on the field?', a: ['9', '10', '11', '12'], c: 2 },
+  { q: 'Which gas do humans need to breathe?', a: ['Carbon dioxide', 'Oxygen', 'Nitrogen', 'Hydrogen'], c: 1 },
+  { q: 'What is the capital of Canada?', a: ['Toronto', 'Ottawa', 'Vancouver', 'Montreal'], c: 1 },
+  { q: 'Which animal is known as man\'s best friend?', a: ['Cat', 'Horse', 'Dog', 'Parrot'], c: 2 },
+  { q: 'How many hours are in 3 days?', a: ['48', '60', '72', '96'], c: 2 },
+  { q: 'Which fruit keeps the doctor away, in the saying?', a: ['Banana', 'Apple', 'Mango', 'Grape'], c: 1 },
+  { q: 'What is H2O commonly known as?', a: ['Salt', 'Oxygen', 'Water', 'Hydrogen'], c: 2 },
+  { q: 'Which continent is the Sahara Desert on?', a: ['Asia', 'Australia', 'Africa', 'South America'], c: 2 },
+  { q: 'How many sides does a triangle have?', a: ['2', '3', '4', '5'], c: 1 },
+  { q: 'Which is the fastest land animal?', a: ['Lion', 'Horse', 'Cheetah', 'Deer'], c: 2 },
+  { q: 'What colour do you get by mixing blue and yellow paint?', a: ['Purple', 'Green', 'Orange', 'Brown'], c: 1 },
+  { q: 'Which month has 28 days in a common year?', a: ['January', 'February', 'March', 'April'], c: 1 },
+  { q: 'What is the main ingredient in guacamole?', a: ['Tomato', 'Avocado', 'Onion', 'Pepper'], c: 1 },
+  { q: 'Which planet is known for its rings?', a: ['Mars', 'Venus', 'Saturn', 'Mercury'], c: 2 },
+  { q: 'How many letters are in the English alphabet?', a: ['24', '25', '26', '27'], c: 2 },
+  { q: 'Which organ helps you breathe?', a: ['Heart', 'Lungs', 'Liver', 'Kidney'], c: 1 },
+  { q: 'What is 100 divided by 4?', a: ['20', '25', '30', '40'], c: 1 },
 ];
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { GAMES, GAME_IDS, storageKey, routeIdFromPath, parseChallenge, challengeUrl, challengeSlug, reactionScore, tapScore, seedFromString, mulberry32, shuffle, dateKey, dailyGameFor, nextStreak, PUZZLES, QUESTIONS };
+  module.exports = { GAMES, GAME_IDS, SCORE_MAX, storageKey, routeIdFromPath, parseChallenge, challengeUrl, challengeSlug, reactionScore, tapScore, memoryScore, numberScore, colorScore, COLORS, stroopRound, MEMORY_FACES, memoryDeck, ACHIEVEMENTS, earnedAchievements, validLeaderboardEntry, cleanName, rankEntries, seedFromString, mulberry32, shuffle, dateKey, dailyGameFor, nextStreak, PUZZLES, QUESTIONS };
 }
 
 /* ---------- Browser app ---------- */
@@ -173,6 +283,136 @@ if (typeof document !== 'undefined') {
     });
     renderDaily();
   }
+  /* ---------- Sound (WebAudio, no files) + vibration ---------- */
+  let audioCtx = null;
+  const muted = () => localStorage.getItem('funtro:v2:muted') === '1';
+  function beep(freq, dur, delay) {
+    if (muted()) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t = audioCtx.currentTime + (delay || 0);
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur);
+    } catch (e) { /* sound is a bonus, never break the game */ }
+  }
+  function sfx(kind) {
+    if (kind === 'tap') beep(660, 0.07);
+    else if (kind === 'good') { beep(880, 0.09); beep(1320, 0.12, 0.08); }
+    else if (kind === 'bad') beep(180, 0.18);
+    else if (kind === 'win') [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.16, i * 0.11));
+    else if (kind === 'flip') beep(440, 0.06);
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+  function renderMute() {
+    const b = $('#muteBtn');
+    if (b) { b.textContent = muted() ? '🔇' : '🔊'; b.setAttribute('aria-label', muted() ? 'Unmute sound' : 'Mute sound'); }
+  }
+
+  /* ---------- Achievements ---------- */
+  function progressSnapshot() {
+    const best = {};
+    GAME_IDS.forEach((g) => { best[g] = store.get(g, 'best'); });
+    const daily = JSON.parse(localStorage.getItem('funtro:v2:daily') || 'null');
+    return {
+      totalPlays: totalPlays(),
+      gamesPlayed: GAME_IDS.filter((g) => store.get(g, 'plays') > 0).length,
+      streak: daily ? daily.streak || 0 : 0,
+      best,
+    };
+  }
+  function checkAchievements() {
+    const have = new Set(JSON.parse(localStorage.getItem('funtro:v2:achievements') || '[]'));
+    const earned = earnedAchievements(progressSnapshot());
+    const fresh = earned.filter((id) => !have.has(id));
+    if (fresh.length) {
+      localStorage.setItem('funtro:v2:achievements', JSON.stringify([...have, ...fresh]));
+      const a = ACHIEVEMENTS.find((x) => x.id === fresh[0]);
+      if (a) { notify('🏆 Achievement unlocked: ' + a.name + '!'); sfx('win'); buzz(60); }
+    }
+    renderAchievements();
+    return fresh;
+  }
+  function renderAchievements() {
+    const el = $('#achievements');
+    if (!el) return;
+    const have = new Set(JSON.parse(localStorage.getItem('funtro:v2:achievements') || '[]'));
+    el.innerHTML = ACHIEVEMENTS.map((a) => {
+      const got = have.has(a.id);
+      return '<div class="badge' + (got ? ' got' : '') + '" title="' + a.desc + '">' +
+        '<span class="badge-ico">' + (got ? a.icon : '🔒') + '</span>' +
+        '<strong>' + a.name + '</strong><small>' + a.desc + '</small></div>';
+    }).join('');
+    const count = $('#badgeCount');
+    if (count) count.textContent = have.size + ' / ' + ACHIEVEMENTS.length + ' unlocked';
+  }
+
+  /* ---------- Leaderboard (Cloudflare Pages Function + KV) ----------
+     Graceful: if the API is not deployed yet, games still work and the
+     board shows a friendly message instead of an error. */
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  async function fetchBoard(game) {
+    const r = await fetch('/api/leaderboard?game=' + encodeURIComponent(game));
+    if (!r.ok) throw new Error('board unavailable');
+    return (await r.json()).entries || [];
+  }
+  function boardHtml(entries, highlight) {
+    if (!entries.length) return '<p class="muted">No scores yet — be the first! 🏆</p>';
+    const medals = ['🥇', '🥈', '🥉'];
+    return '<ol class="board">' + entries.slice(0, 10).map((e, i) =>
+      '<li' + (highlight && e.name.toLowerCase() === highlight.toLowerCase() ? ' class="me"' : '') + '>' +
+      '<span class="rank">' + (medals[i] || (i + 1) + '.') + '</span>' +
+      '<span class="bname">' + esc(e.name) + '</span><b>' + e.score + '</b></li>').join('') + '</ol>';
+  }
+  let boardGame = 'tap';
+  async function renderBoard() {
+    const el = $('#boardList');
+    if (!el) return;
+    $$('#boardTabs .filter').forEach((b) => b.classList.toggle('active', b.dataset.board === boardGame));
+    el.innerHTML = '<p class="muted">Loading…</p>';
+    try { el.innerHTML = boardHtml(await fetchBoard(boardGame)); }
+    catch (e) { el.innerHTML = '<p class="muted">Leaderboard is warming up — play now, scores will count soon! 🏆</p>'; }
+  }
+  function leaderboardBlock(game, score) {
+    const savedName = localStorage.getItem('funtro:v2:name') || '';
+    return '<div class="lb"><p class="info-title">🌍 Global leaderboard — ' + GAMES[game].name + '</p>' +
+      '<div class="lb-submit"><input id="lbName" maxlength="16" placeholder="Your name" value="' + esc(savedName) + '" aria-label="Your name for the leaderboard">' +
+      '<button class="primary" id="lbSubmit">Submit ' + score + '</button></div>' +
+      '<div id="lbList"><p class="muted">Loading…</p></div></div>';
+  }
+  function wireLeaderboard(game, score) {
+    const list = $('#lbList'), btn = $('#lbSubmit'), input = $('#lbName');
+    if (!list) return;
+    fetchBoard(game).then((e) => { list.innerHTML = boardHtml(e); })
+      .catch(() => { list.innerHTML = '<p class="muted">Leaderboard is warming up — your score is saved on this device.</p>'; if (btn) btn.disabled = true; });
+    if (!btn) return;
+    btn.onclick = async () => {
+      const name = cleanName(input.value || '');
+      const err = validLeaderboardEntry(game, name, score);
+      if (err) { notify(err); return; }
+      btn.disabled = true; btn.textContent = 'Sending…';
+      try {
+        const r = await fetch('/api/leaderboard', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ game, name, score }),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || 'Could not submit');
+        localStorage.setItem('funtro:v2:name', name);
+        list.innerHTML = boardHtml(data.entries || [], name);
+        btn.textContent = 'Submitted ✓';
+        notify('Score on the leaderboard! 🏆'); sfx('win');
+      } catch (e) {
+        btn.disabled = false; btn.textContent = 'Submit ' + score;
+        notify(e.message || 'Could not submit — try again.');
+      }
+    };
+  }
+
   function finish(game, score) {
     const plays = store.get(game, 'plays') + 1;
     const prevBest = store.get(game, 'best');
@@ -184,6 +424,7 @@ if (typeof document !== 'undefined') {
       localStorage.setItem('funtro:v2:daily', JSON.stringify(nextStreak(prev, dateKey())));
     }
     stats();
+    checkAchievements();
     return { best, isBest: score > prevBest && prevBest > 0, first: prevBest === 0 };
   }
   function notify(s) {
@@ -209,9 +450,12 @@ if (typeof document !== 'undefined') {
       '<h3>' + headline + '</h3><p>' + detail + '</p>' +
       '<p class="muted">' + (r.isBest ? 'New personal best! 🎉' : 'Your best: ' + r.best) + '</p>' +
       '<div class="end-actions"><button class="primary" id="shareScore">Share challenge ↗</button>' +
-      '<button class="play inline" id="again">▶ Play again</button></div>');
+      '<button class="play inline" id="again">▶ Play again</button></div>' +
+      leaderboardBlock(game, score));
+    sfx('win'); buzz(40);
     $('#shareScore').onclick = () => shareChallenge(game, score);
     $('#again').onclick = () => open(game);
+    wireLeaderboard(game, score);
   }
 
   const GAME_TIPS = {
@@ -219,6 +463,10 @@ if (typeof document !== 'undefined') {
     reaction: ['🟢 Wait for green, then tap instantly', '🚫 Tap too early and the round resets', '⚡ The faster you tap, the higher you score'],
     emoji: ['🤔 Each emoji clue hides a phrase', '🎬 Think movies, sayings and everyday things', '🏆 5 puzzles — a perfect score is 5 / 5'],
     quiz: ['🧠 5 quick questions, no timer pressure', '✅ Only one answer is correct', '🏆 Get all 5 right for a perfect score'],
+    memory: ['🃏 Flip two cards — find the matching pair', '🧠 Remember where each emoji hides', '⚡ Fewer flips + faster = higher score'],
+    color: ['🎨 Tap the INK colour, not the word!', '🧠 Your brain will try to read — fight it', '⏱ 30 seconds, +10 correct, −5 wrong'],
+    number: ['🔢 Tap numbers in order: 1, 2, 3 … 20', '👀 Scan the whole grid first', '⚡ Faster finish = higher score'],
+    aim: ['🎯 Tap the target as fast as you can', '📍 It jumps to a new spot every hit', '⏱ 20 seconds — how many can you hit?'],
   };
   function gameInfo(game) {
     const best = store.get(game, 'best');
@@ -242,7 +490,8 @@ if (typeof document !== 'undefined') {
     document.body.classList.toggle('game-page', !!routeIdFromPath(location.pathname));
     modal.hidden = false;
     document.body.style.overflow = document.body.classList.contains('game-page') ? 'auto' : 'hidden';
-    ({ tap: tapGame, reaction: reactionGame, emoji: () => questionGame('emoji'), quiz: () => questionGame('quiz') }[id] || tapGame)();
+    ({ tap: tapGame, reaction: reactionGame, emoji: () => questionGame('emoji'), quiz: () => questionGame('quiz'),
+       memory: memoryGame, color: colorGame, number: numberGame, aim: aimGame }[id] || tapGame)();
     document.title = (GAMES[id] ? GAMES[id].name : 'Game') + ' | FUNTRO';
   }
   function close() {
@@ -310,6 +559,7 @@ if (typeof document !== 'undefined') {
         score = tapScore(score, isTrap);
         $('#score').textContent = score;
         $('#hint').textContent = isTrap ? 'Trap! −2' : 'Nice tap! +1';
+        if (isTrap) { sfx('bad'); buzz(70); } else sfx('tap');
       }
     };
   }
@@ -361,10 +611,185 @@ if (typeof document !== 'undefined') {
         if (correct) score++;
         $$('[data-answer]').forEach((x) => x.disabled = true);
         $('#feedback').textContent = correct ? 'Correct! ✓' : 'Not quite. Correct: ' + q.a[q.c];
+        if (correct) sfx('good'); else { sfx('bad'); buzz(50); }
         later(() => { i++; render(); }, 750);
       });
     }
     render();
+  }
+
+  /* Memory Match: 12 cards, 6 pairs. Score rewards speed + few flips. */
+  function memoryGame() {
+    const deck = memoryDeck();
+    let openCards = [], matched = 0, moves = 0, started = null, lock = false;
+    shell('Memory Match', 'Flip the cards and match all 6 pairs. Fewer flips and faster = higher score!',
+      '<p class="scorebar"><span class="pill">🃏 Pairs <b id="pairs">0</b>/6</span><span class="pill">👆 Flips <b id="flips">0</b></span><span class="pill">⏱ <b id="mtime">0</b>s</span></p>' +
+      '<div class="memory-grid">' + deck.map((face, i) =>
+        '<button class="mem-card" data-i="' + i + '" aria-label="Card ' + (i + 1) + '"><span class="mem-face">' + face + '</span></button>').join('') + '</div>' +
+      '<p class="muted" id="mhint">Tap a card to start!</p>', 'memory');
+    const cards = $$('.mem-card');
+    function tick() {
+      if (!started || matched === 6) return;
+      const el = $('#mtime');
+      if (el) el.textContent = Math.floor((Date.now() - started) / 1000);
+      rafId = requestAnimationFrame(tick);
+    }
+    cards.forEach((card) => card.onclick = () => {
+      if (lock || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+      if (!started) { started = Date.now(); tick(); }
+      sfx('flip');
+      card.classList.add('flipped');
+      openCards.push(card);
+      if (openCards.length < 2) return;
+      moves++;
+      $('#flips').textContent = moves;
+      const [a, b] = openCards;
+      openCards = [];
+      if (deck[Number(a.dataset.i)] === deck[Number(b.dataset.i)]) {
+        a.classList.add('matched'); b.classList.add('matched');
+        matched++;
+        $('#pairs').textContent = matched;
+        sfx('good'); buzz(30);
+        $('#mhint').textContent = matched === 6 ? 'All matched! 🎉' : 'Match! ' + (6 - matched) + ' pairs left.';
+        if (matched === 6) {
+          const secs = (Date.now() - started) / 1000;
+          clearTimers();
+          later(() => endScreen('memory', memoryScore(secs, moves),
+            'Solved in ' + Math.round(secs) + 's! Score: ' + memoryScore(secs, moves),
+            moves + ' flips for 6 pairs.'), 650);
+        }
+      } else {
+        lock = true;
+        sfx('bad');
+        later(() => { a.classList.remove('flipped'); b.classList.remove('flipped'); lock = false; }, 700);
+      }
+    });
+  }
+
+  /* Color Rush: Stroop test — tap the ink colour, not the word. 30 seconds. */
+  function colorGame() {
+    let score = 0, active = false, round = null, endAt = 0;
+    shell('Color Rush', 'Tap the INK colour — not what the word says! +10 correct, −5 wrong. 30 seconds.',
+      '<p class="scorebar"><span class="pill">⏱ <b id="cleft">30</b>s</span><span class="pill">⭐ Score <b id="cscore">0</b></span></p>' +
+      '<div class="stroop-word" id="stroopWord">Ready?</div>' +
+      '<div class="answers color-answers" id="colorBtns"></div>' +
+      '<button class="big-btn" id="colorStart">Start game</button>' +
+      '<p class="muted" id="chint">Your brain wants to read the word. Fight it!</p>', 'color');
+    function next() {
+      round = stroopRound();
+      const w = $('#stroopWord');
+      w.textContent = COLORS[round.word].name;
+      w.style.color = COLORS[round.ink].hex;
+      $('#colorBtns').innerHTML = round.options.map((ci, n) =>
+        '<button data-color="' + n + '" style="--c:' + COLORS[ci].hex + '">' + COLORS[ci].name + '</button>').join('');
+      $$('#colorBtns [data-color]').forEach((b) => b.onclick = () => {
+        if (!active) return;
+        const correct = Number(b.dataset.color) === round.answer;
+        score = colorScore(score, correct);
+        $('#cscore').textContent = score;
+        $('#chint').textContent = correct ? 'Correct! +10 ✓' : 'Wrong ink! −5';
+        if (correct) sfx('good'); else { sfx('bad'); buzz(50); }
+        next();
+      });
+    }
+    function tick() {
+      if (!active) return;
+      const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      const el = $('#cleft'); if (el) el.textContent = left;
+      if (!left) {
+        active = false; clearTimers();
+        endScreen('color', score, 'Time up! Score: ' + score, 'Stroop master or word reader?');
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+    $('#colorStart').onclick = (e) => {
+      e.target.remove();
+      active = true; endAt = Date.now() + 30000;
+      next(); tick();
+    };
+  }
+
+  /* Number Rush: tap 1..20 in order as fast as possible. */
+  function numberGame() {
+    const nums = shuffle(Array.from({ length: 20 }, (_, i) => i + 1));
+    let nextNum = 1, started = null;
+    shell('Number Rush', 'Tap the numbers in order — 1, 2, 3 … all the way to 20. Fastest wins!',
+      '<p class="scorebar"><span class="pill">🔢 Next: <b id="nextNum">1</b></span><span class="pill">⏱ <b id="ntime">0.0</b>s</span></p>' +
+      '<div class="number-grid">' + nums.map((n) =>
+        '<button class="num-btn" data-n="' + n + '">' + n + '</button>').join('') + '</div>' +
+      '<p class="muted" id="nhint">Tap 1 to start the clock!</p>', 'number');
+    function tick() {
+      if (!started || nextNum > 20) return;
+      const el = $('#ntime');
+      if (el) el.textContent = ((Date.now() - started) / 1000).toFixed(1);
+      rafId = requestAnimationFrame(tick);
+    }
+    $$('.num-btn').forEach((b) => b.onclick = () => {
+      const n = Number(b.dataset.n);
+      if (n !== nextNum) {
+        if (started) { sfx('bad'); buzz(40); b.classList.add('wrong'); later(() => b.classList.remove('wrong'), 300); }
+        return;
+      }
+      if (!started) { started = Date.now(); tick(); }
+      b.classList.add('done'); b.disabled = true;
+      sfx('tap');
+      nextNum++;
+      if (nextNum > 20) {
+        const secs = (Date.now() - started) / 1000;
+        clearTimers();
+        later(() => endScreen('number', numberScore(secs),
+          'Finished in ' + secs.toFixed(1) + 's! Score: ' + numberScore(secs),
+          'Eagle eyes! Can you go faster?'), 400);
+      } else {
+        $('#nextNum').textContent = nextNum;
+      }
+    });
+  }
+
+  /* Aim Trainer: target jumps around; hit as many as you can in 20 seconds. */
+  function aimGame() {
+    let score = 0, hits = 0, active = false, endAt = 0;
+    shell('Aim Trainer', 'Tap the target every time it appears. 20 seconds — how sharp is your aim?',
+      '<p class="scorebar"><span class="pill">⏱ <b id="aleft">20</b>s</span><span class="pill">🎯 Hits <b id="hits">0</b></span><span class="pill">⭐ Score <b id="ascore">0</b></span></p>' +
+      '<div class="aim-arena" id="arena"><button class="aim-target" id="aimTarget" hidden aria-label="Target">🎯</button>' +
+      '<button class="big-btn aim-start" id="aimStart">Start game</button></div>' +
+      '<p class="muted">Each hit is +10. The target shrinks as you score!</p>', 'aim');
+    const arena = $('#arena'), target = $('#aimTarget');
+    function place() {
+      const size = Math.max(44, 76 - hits * 2);
+      target.style.width = size + 'px'; target.style.height = size + 'px';
+      target.style.fontSize = Math.round(size * 0.55) + 'px';
+      const maxX = Math.max(0, arena.clientWidth - size - 8);
+      const maxY = Math.max(0, arena.clientHeight - size - 8);
+      target.style.left = (4 + Math.random() * maxX) + 'px';
+      target.style.top = (4 + Math.random() * maxY) + 'px';
+    }
+    function tick() {
+      if (!active) return;
+      const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      const el = $('#aleft'); if (el) el.textContent = left;
+      if (!left) {
+        active = false; clearTimers();
+        endScreen('aim', score, 'Time up! ' + hits + ' hits — score: ' + score, 'Sharpshooter status: ' + (hits >= 25 ? 'legendary 🏆' : hits >= 15 ? 'sharp 🎯' : 'warming up 💪'));
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+    target.onclick = () => {
+      if (!active) return;
+      hits++; score += 10;
+      $('#hits').textContent = hits;
+      $('#ascore').textContent = score;
+      sfx('tap'); buzz(15);
+      place();
+    };
+    $('#aimStart').onclick = (e) => {
+      e.target.remove();
+      target.hidden = false;
+      active = true; endAt = Date.now() + 20000;
+      place(); tick();
+    };
   }
 
   /* Daily Challenge + streak */
@@ -422,6 +847,16 @@ if (typeof document !== 'undefined') {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
   }
+  const muteBtn = $('#muteBtn');
+  if (muteBtn) muteBtn.onclick = () => {
+    localStorage.setItem('funtro:v2:muted', muted() ? '0' : '1');
+    renderMute();
+    if (!muted()) sfx('good');
+  };
+  renderMute();
+  $$('#boardTabs .filter').forEach((b) => b.onclick = () => { boardGame = b.dataset.board; renderBoard(); });
+  renderBoard();
+  renderAchievements();
   renderChallenge();
   stats();
   const initialRoute = routeIdFromPath(location.pathname);
