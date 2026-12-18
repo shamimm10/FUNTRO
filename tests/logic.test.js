@@ -6,7 +6,7 @@ const t = (name, fn) => { fn(); n++; console.log('ok -', name); };
 
 t('per-game storage keys are separate', () => {
   const keys = L.GAME_IDS.map(g => L.storageKey(g, 'best'));
-  assert.strictEqual(new Set(keys).size, 8);
+  assert.strictEqual(new Set(keys).size, 10);
   assert.notStrictEqual(L.storageKey('tap','best'), L.storageKey('quiz','best'));
 });
 t('routes map to games', () => {
