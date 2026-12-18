@@ -306,3 +306,5 @@ footer{border-top:1px solid var(--line);padding:22px 0 34px;display:flex;justify
 .near-miss{font-weight:800;color:#ff9a3d;margin:.3rem 0}
 .retry-btn{float:right;border:1px solid #ffffff33;background:#ffffff14;color:#ffd23d;font-weight:800;font-size:.8rem;padding:.35rem .7rem;border-radius:999px;cursor:pointer}
 .retry-btn:active{transform:scale(.96)}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
